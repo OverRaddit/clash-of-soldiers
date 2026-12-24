@@ -9,7 +9,7 @@ jest.mock('../services/socket.service', () => ({ foreheadAction: jest.fn() }));
 
 test('손패 선택과 양보는 제출 전까지 바꿀 수 있고 선 무늬와 차례를 지킨다', () => {
   const players = ['민지', '준호', '유진', '지수'].map((name, seat) => ({
-    playerId: name, name, seat, isMe: seat === 0, hasMission: true, mission: seat ? seat : null,
+    playerId: name, name, seat, bot: false, isMe: seat === 0, hasMission: true, mission: seat ? seat : null,
     completed: [], handCount: 2, callUsed: false,
   }));
   const room = { id: 'room', players: [{ id: '민지', isHost: true }] } as GameRoom;

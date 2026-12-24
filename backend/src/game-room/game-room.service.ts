@@ -16,7 +16,8 @@ import { getWbcPlayerView, initializeWbcGame, MAX_PLAYERS as WBC_MAX_PLAYERS, MI
 import { getPigsPlayerView, initializePigsGame, MAX_PLAYERS as PIGS_MAX_PLAYERS, MIN_PLAYERS as PIGS_MIN_PLAYERS } from './three-pigs/engine';
 import { getGachaPlayerView, initializeGachaGame, MAX_PLAYERS as GACHA_MAX_PLAYERS, MIN_PLAYERS as GACHA_MIN_PLAYERS } from './gacha/engine';
 import { getPaprikaPlayerView, initializePaprikaGame, MAX_PLAYERS as PAPRIKA_MAX_PLAYERS, MIN_PLAYERS as PAPRIKA_MIN_PLAYERS } from './paprika/engine';
-import { ForeheadOptions, getForeheadPlayerView, initializeForeheadGame, MAX_PLAYERS as FOREHEAD_MAX_PLAYERS, MIN_PLAYERS as FOREHEAD_MIN_PLAYERS, normalizeForeheadOptions } from './forehead-mission/engine';
+import { startForeheadGame } from './forehead-mission/bot';
+import { ForeheadOptions, getForeheadPlayerView, MAX_PLAYERS as FOREHEAD_MAX_PLAYERS, MIN_PLAYERS as FOREHEAD_MIN_PLAYERS, normalizeForeheadOptions } from './forehead-mission/engine';
 import { getHiddenPlayerView, HiddenOptions, initializeHiddenGame, MAX_PLAYERS as HIDDEN_MAX_PLAYERS, MIN_PLAYERS as HIDDEN_MIN_PLAYERS, normalizeHiddenOptions } from './hidden-animals/engine';
 import { getHidePlayerView, HideOptions, initializeHideGame, MAX_PLAYERS as HIDE_MAX_PLAYERS, MIN_PLAYERS as HIDE_MIN_PLAYERS, normalizeHideOptions } from './hide-and-seek/engine';
 import { getMultipitchPlayerView, initializeMultipitchGame } from './multipitch/engine';
@@ -310,7 +311,7 @@ export class GameRoomService implements OnModuleDestroy {
       throw new Error('대기 중인 방에서만 게임을 시작할 수 있습니다.');
     }
 
-    const minPlayers = room.gameType === 'hwalbindang' ? 4 : room.gameType === 'desert' ? (room.desertFillAI ? 1 : 3) : room.gameType === 'burger' ? 1 : room.gameType === 'fellowship' ? 1 : room.gameType === 'no-touch-kraken' ? 3 : room.gameType === 'colosseum' ? COLOSSEUM_MIN_PLAYERS : room.gameType === 'forehead-mission' || room.gameType === 'multipitch' ? 4 : 2;
+    const minPlayers = room.gameType === 'hwalbindang' ? 4 : room.gameType === 'desert' ? (room.desertFillAI ? 1 : 3) : room.gameType === 'burger' ? 1 : room.gameType === 'fellowship' ? 1 : room.gameType === 'no-touch-kraken' ? 3 : room.gameType === 'colosseum' ? COLOSSEUM_MIN_PLAYERS : room.gameType === 'forehead-mission' ? 1 : room.gameType === 'multipitch' ? 4 : 2;
     if (room.players.length < minPlayers) {
       throw new Error(`최소 ${minPlayers}명의 플레이어가 필요합니다.`);
     }
@@ -368,12 +369,7 @@ export class GameRoomService implements OnModuleDestroy {
     } else if (room.gameType === 'burger') {
       room.gameState = startBurger(room.players, room.maxPlayers, room.burgerDeck);
     } else if (room.gameType === 'forehead-mission') {
-      room.gameState = initializeForeheadGame(
-        room.players.map(player => player.id),
-        room.players.map(player => player.name),
-        undefined,
-        room.foreheadOptions,
-      );
+      room.gameState = startForeheadGame(room.players, room.foreheadOptions);
     } else if (room.gameType === 'hidden-animals') {
       room.gameState = initializeHiddenGame(
         room.players.map(player => player.id),

@@ -1,4 +1,5 @@
-import { applyForeheadAction, ForeheadAction, ForeheadOptions } from './forehead-mission/engine';
+import { chooseForeheadAction } from './forehead-mission/bot';
+import { applyForeheadAction, ForeheadAction, ForeheadGameState, ForeheadOptions, getForeheadPlayerView } from './forehead-mission/engine';
 import { hwalbindangAction } from './hwalbindang';
 import { burgerAction } from './burger';
 import { desertAction, playDesertBot } from './desert';
@@ -396,6 +397,7 @@ export class GameRoomGateway implements OnGatewayConnection, OnGatewayDisconnect
         this.emitPrivateStateToAll(room, '', 'game_started');
       } else if (room.gameType === 'forehead-mission') {
         this.emitPrivateStateToAll(room, room.gameState?.result?.message ?? '이마 위의 임무가 시작되었습니다!', 'game_started');
+        this.scheduleForeheadBot(room);
       } else if (room.gameType === 'hidden-animals') {
         this.emitPrivateStateToAll(room, '숨은 동물 찾기가 시작되었습니다! 선플레이어부터 은신처 2곳을 엿보세요.', 'game_started');
       } else if (room.gameType === 'hide-and-seek') {
@@ -1140,6 +1142,30 @@ export class GameRoomGateway implements OnGatewayConnection, OnGatewayDisconnect
     }
   }
 
+  private advanceForehead(room: GameRoom, playerId: string, action: ForeheadAction) {
+    const next = applyForeheadAction(room.gameState, playerId, action);
+    room.gameState = next;
+    const finished = next.phase === 'finished';
+    if (finished) room.finishGame();
+    this.emitPrivateStateToAll(room, next.result?.message ?? '게임 상태가 변경되었습니다.',
+      finished ? 'game_ended' : 'forehead_state_updated');
+    if (!finished) this.scheduleForeheadBot(room);
+  }
+
+  private scheduleForeheadBot(room: GameRoom) {
+    const state: ForeheadGameState = room.gameState;
+    const actor = state.players[state.turnSeat];
+    if (!actor.bot) return;
+    // 신호, 방 퇴장, 재시작으로 상태가 교체되면 이전 예약은 무효다.
+    const pause = !state.plays.length && state.lastTrick ? 1550 : 950;
+    setTimeout(() => {
+      if (this.shuttingDown || room.status !== 'playing' || room.gameState !== state ||
+          this.gameRoomService.getRoom(room.id) !== room) return;
+      const action = chooseForeheadAction(getForeheadPlayerView(state, actor.playerId));
+      this.advanceForehead(room, actor.playerId, action);
+    }, pause).unref();
+  }
+
   @SubscribeMessage('forehead_action')
   handleForeheadAction(
     @ConnectedSocket() client: Socket,
@@ -1153,13 +1179,7 @@ export class GameRoomGateway implements OnGatewayConnection, OnGatewayDisconnect
       if (!data.action || typeof data.action !== 'object' || Array.isArray(data.action)) {
         throw new Error('올바른 행동을 선택해주세요.');
       }
-      // 엔진이 완전한 다음 상태를 돌려준다. 거부된 행동은 방 상태를 건드리지 않는다.
-      const nextState = applyForeheadAction(room.gameState, data.playerId, data.action);
-      room.gameState = nextState;
-      const finished = nextState.phase === 'finished';
-      if (finished) room.finishGame();
-      this.emitPrivateStateToAll(room, nextState.result?.message ?? '게임 상태가 변경되었습니다.',
-        finished ? 'game_ended' : 'forehead_state_updated');
+      this.advanceForehead(room, data.playerId, data.action);
     } catch (error) {
       client.emit('forehead_error', { message: error.message });
     }

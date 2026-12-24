@@ -26,7 +26,7 @@ const GAME_TYPE_CONFIG: Record<GameType, { label: string; minPlayers: number; ma
   burger: { label: '햄버거 쌓기', minPlayers: 2, maxPlayers: 4, hold: 'red', meta: '혼자 가능 · 2–4석 · 협력 트릭테이킹', description: ' — 빈자리는 AI가 맡아요. 힌트를 주고 동시에 재료를 내서 주문서대로 버거를 쌓아요.' },
   hwalbindang: { label: '활빈당', minPlayers: 4, maxPlayers: 8, hold: 'yellow', meta: '4–8인 · 심리전 · 10–15분', description: ' — 탐관오리의 곳간을 털어 온 활빈당! 백성들에게 나눠주기 전에, 우리 몫을 나눠보자!' },
   desert: { label: '사막의 저주', minPlayers: 3, maxPlayers: 6, hold: 'yellow', meta: '3~6인 멀티플레이 · AI 선택', description: ' — 사람끼리 3~6명이 함께 플레이해요. 혼자 또는 둘이서도 AI와 시작할 수 있어요.' },
-  'forehead-mission': { label: '이마 위의 임무', minPlayers: 4, maxPlayers: 4, hold: 'purple', meta: '4인 · 협력 트릭테이킹', description: ' — 내 이마의 ♠ 임무 카드는 나만 못 봅니다. 내 숫자를 추리하고 동료에게 트릭을 양보해 두 임무를 한 번에 완수하세요. 팀 목표는 ♠ 12장!' },
+  'forehead-mission': { label: '이마 위의 임무', minPlayers: 4, maxPlayers: 4, hold: 'purple', meta: '혼자 가능 · 4석 · 협력 트릭테이킹', description: ' — 빈자리는 AI가 맡아요. 내 이마의 ♠ 임무 카드는 나만 못 봅니다. 내 숫자를 추리하고 동료에게 트릭을 양보해 두 임무를 한 번에 완수하세요. 팀 목표는 ♠ 12장!' },
   'hidden-animals': { label: '숨은 동물 찾기', minPlayers: 3, maxPlayers: 6, hold: 'green', meta: '3–6인 · 연역 추리 블러핑', description: ' — 은신처를 몰래 엿보고 눈 토큰이 놓인 곳에 진짜 또는 가짜 단서를 남기는 추리 게임. 난이도(Lv.0~4)에 따라 앵무새·오소리·원숭이·뱀 같은 특수 동물이 섞입니다.' },
 };
 
@@ -142,7 +142,7 @@ const GameLobby: React.FC<GameLobbyProps> = ({
   }, [onJoinRoom]);
 
   const config = GAME_TYPE_CONFIG[selectedGameType];
-  const fillWithAI = selectedGameType === 'burger' || (selectedGameType === 'desert' && desertFillAI);
+  const fillWithAI = selectedGameType === 'burger' || selectedGameType === 'forehead-mission' || (selectedGameType === 'desert' && desertFillAI);
   const statusBadge = (room: GameRoom) => {
     if (room.players.length >= room.maxPlayers) return <span className="crux-badge crux-badge--red">✕ 마감</span>;
     if (room.status === 'playing') return <span className="crux-badge crux-badge--yellow">▲ 등반 중</span>;

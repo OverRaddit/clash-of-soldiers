@@ -40,6 +40,7 @@ export function normalizeForeheadOptions(raw?: Partial<ForeheadOptions> | null):
 export interface ForeheadPlayer {
   seat: number;            // 0~3, 시계 방향
   playerId: string;
+  bot: boolean;
   name: string;
   hand: PlayingCard[];
   mission: number | null;  // 이마에 붙은 ♠ 숫자. 본인에게는 보이지 않는다. 덱이 비면 null
@@ -188,7 +189,7 @@ export function initializeForeheadGame(playerIds: string[], playerNames: string[
     phase: 'play',
     options,
     players: playerIds.map((playerId, i) => ({
-      seat: i, playerId, name: playerNames[i] ?? `플레이어 ${i + 1}`, hand: [], mission: null, completed: [], excluded: [], callUsed: false,
+      seat: i, playerId, bot: false, name: playerNames[i] ?? `플레이어 ${i + 1}`, hand: [], mission: null, completed: [], excluded: [], callUsed: false,
     })),
     missionDeck: [], playedCounts: [], call: null,
     completedMissions: [],
@@ -388,7 +389,7 @@ export function applyForeheadAction(input: ForeheadGameState, playerId: string, 
 // --- 플레이어 시점 뷰 ---
 
 /** 본인 이마의 임무는 가린다. 참가자가 아닌 시점도 모든 이마를 가린다. */
-export function getForeheadPlayerView(state: ForeheadGameState, playerId?: string): Record<string, unknown> {
+export function getForeheadPlayerView(state: ForeheadGameState, playerId?: string) {
   const me = state.players.find(p => p.playerId === playerId) ?? null;
   const finished = state.phase === 'finished';
   const lastTrick = state.lastTrick && {
@@ -430,6 +431,7 @@ export function getForeheadPlayerView(state: ForeheadGameState, playerId?: strin
     players: state.players.map(p => ({
       seat: p.seat,
       playerId: p.playerId,
+      bot: p.bot,
       name: p.name,
       handCount: p.hand.length,
       callUsed: p.callUsed,

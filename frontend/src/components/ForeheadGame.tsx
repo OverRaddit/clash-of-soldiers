@@ -97,7 +97,7 @@ const ForeheadGame: React.FC<ForeheadGameProps> = ({
 
   const turnText = finished
     ? (state.outcome === 'victory' ? '모든 임무 성공!' : `실패: ${state.outcomeReason}`)
-    : `${nameOf(state.turnSeat)} 차례` + (state.leadSuit ? ` · 선 무늬 ${SUIT_INFO[state.leadSuit].mark} ${SUIT_INFO[state.leadSuit].label}` : ' · 선');
+    : `${nameOf(state.turnSeat)} ${state.players[state.turnSeat].bot ? "생각 중" : "차례"}` + (state.leadSuit ? ` · 선 무늬 ${SUIT_INFO[state.leadSuit].mark} ${SUIT_INFO[state.leadSuit].label}` : ' · 선');
 
   const last = state.lastTrick;
   const showLast = last && state.plays.length === 0;
@@ -263,7 +263,7 @@ const ForeheadGame: React.FC<ForeheadGameProps> = ({
                   <button aria-label="다음 손패" onClick={() => setPage((page + 1) % pages)}>›</button>
                 </div>}
                 <span className="crux-help" aria-live="polite">
-                  {!isMyTurn ? `${nameOf(state.turnSeat)} 차례` : selected ? `${cardLabel(selected)} 선택`
+                  {!isMyTurn ? `${nameOf(state.turnSeat)} ${state.players[state.turnSeat].bot ? "생각 중" : "차례"}` : selected ? `${cardLabel(selected)} 선택`
                     : state.leadSuit && state.hand.some(c => c.suit === state.leadSuit)
                       ? `${SUIT_INFO[state.leadSuit].label}를 내세요` : '한 장을 고르세요'}
                 </span>

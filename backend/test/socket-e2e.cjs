@@ -386,6 +386,32 @@ async function desertDeckScenario() {
   console.log('PASS desert deck permissions, readiness, three rounds and rematch');
 }
 
+async function soloForeheadScenario() {
+  const { clients, roomId } = await createGame('forehead-mission', 1, 4);
+  const [host] = clients;
+  await broadcast(clients, host, 'start_game', { roomId, hostId: host.playerId }, 'game_started');
+  assert.equal(host.room.players.length, 1);
+  assert.equal(host.view.players.filter(p => p.bot).length, 3);
+  assert.equal(host.view.players[0].mission, null);
+  const send = action => request(host, 'forehead_action', { roomId, playerId: host.playerId, action }, 'forehead_state_updated');
+  await send({ type: 'signal', targetSeat: 1 });
+  let played = false;
+  while (host.view.trickInDeal === 1) {
+    if (host.view.turnSeat === 0) {
+      assert.equal(played, false);
+      await send({ type: 'play_card', cardId: host.view.legalCardIds[0] });
+      played = true;
+    } else {
+      await waitFor(host.socket, 'forehead_state_updated');
+    }
+  }
+  assert.equal(host.view.hand.length, 8);
+  assert.equal(new Set(host.view.lastTrick.plays.map(t => t.seat)).size, 4);
+  assert.equal(host.view.lastTrick.signal.targetSeat, 1);
+  await cleanRoom(clients, roomId);
+  console.log('PASS solo forehead-mission');
+}
+
 async function foreheadScenario() {
   const { clients, roomId } = await createGame('forehead-mission', 4);
   const host = clients[0];
@@ -499,6 +525,8 @@ async function tableScenario(gameType, count, capacity = count) {
       for (const count of [4, 8]) { await hwalbindangScenario(count); scenarios++; }
       if (process.env.HWALBINDANG_ONLY) return;
       await foreheadScenario(); scenarios++;
+      await soloForeheadScenario(); scenarios++;
+      if (process.env.FOREHEAD_ONLY) return;
       await desertHumanScenario();
       await desertDeckScenario();
       await tableScenario('burger', 4);

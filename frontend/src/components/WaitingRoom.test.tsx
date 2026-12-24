@@ -53,3 +53,10 @@ test('lets a solo fellowship host pick a chapter from the server catalog', () =>
   fireEvent.change(screen.getByRole('combobox', { name: '반지 원정대 챕터 선택' }), { target: { value: '2' } });
   expect(onFellowshipChapterChange).toHaveBeenCalledWith(2);
 });
+
+test('이마 위의 임무는 혼자 시작하면 빈 세 자리에 AI가 참여한다', () => {
+  render(<WaitingRoom {...props} room={{ ...room, gameType: 'forehead-mission', maxPlayers: 4, players: room.players.slice(0, 1) }} />);
+  expect(screen.getAllByText(/빈 자리 · AI 예정/)).toHaveLength(3);
+  fireEvent.click(screen.getByRole('button', { name: '임무 시작 · AI 3명' }));
+  expect(props.onStartGame).toHaveBeenCalledTimes(1);
+});

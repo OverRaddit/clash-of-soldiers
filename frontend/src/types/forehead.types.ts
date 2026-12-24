@@ -24,6 +24,7 @@ export interface ForeheadPlayerView {
   playerId: string;
   name: string;
   handCount: number;
+  bot: boolean;
   callUsed: boolean;
   completed: number[];
   hasMission: boolean;

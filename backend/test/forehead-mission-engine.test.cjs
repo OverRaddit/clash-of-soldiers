@@ -242,3 +242,53 @@ test('새 딜에는 소진과 선언만 초기화하고 같은 임무의 단서�
   assert.deepEqual(getForeheadPlayerView(end,'p1').spentRanks, []);
   assert.ok(!missionCandidates(end,0).includes(5));
 });
+
+const { startForeheadGame, chooseForeheadAction } = require('../dist/game-room/forehead-mission/bot');
+
+test('사람 1~4명 모두 네 좌석으로 시작하고 AI는 사람 ID와 겹치지 않는다', () => {
+  const humans = ['forehead-ai-1', 'b', 'c', 'd'].map(id => ({ id, name: id }));
+  for (let count = 1; count <= 4; count++) {
+    const s = startForeheadGame(humans.slice(0, count), { level: 'normal' }, 10);
+    assert.equal(new Set(s.players.map(p => p.playerId)).size, 4);
+    assert.deepEqual(s.players.map(p => p.bot), s.players.map(p => p.seat >= count));
+    assert.equal(getForeheadPlayerView(s, humans[0].id).mySeat, 0);
+  }
+  assert.throws(() => startForeheadGame([], { level: 'easy' }));
+});
+
+test('AI는 동료의 임무를 지원하고 자기 이마와 남의 손패는 볼 수 없다', () => {
+  const s = rigged([[card('heart', 5), card('heart', 8)], [card('heart', 9)],
+    [card('heart', 10)], [card('heart', 1)]], [2, 5, 3, 4], [6]);
+  const choose = () => chooseForeheadAction(getForeheadPlayerView(s, 'p1'));
+  assert.deepEqual(choose(), { type: 'signal', targetSeat: 1 });
+  s.signal = { fromSeat: 0, targetSeat: 1 };
+  const original = choose();
+  assert.equal(original.cardId, 'heart-5');
+  s.players[0].mission = 6;
+  s.missionDeck = [2];
+  s.players[1].hand = [card('diamond', 12)];
+  assert.deepEqual(choose(), original);
+});
+
+test('AI는 확실한 양보 기회를 활용하고 동료의 획득을 뺏지 않는다', () => {
+  const s = playAny(rigged([[card('heart', 9)], [card('heart', 2), card('heart', 12)],
+    [card('heart', 6)], [card('heart', 7)]], [2, 9, 3, 4]));
+  s.players[1].excluded = [1, 5, 6, 7, 8, 10, 11, 12];
+  assert.deepEqual(chooseForeheadAction(getForeheadPlayerView(s, 'p2')),
+    { type: 'play_card', cardId: 'heart-2', callRank: 9 });
+});
+
+test('모든 난이도에서 사람과 AI가 섞인 판이 차례 위반 없이 끝난다', () => {
+  for (const level of Object.keys(LEVEL_RULES)) for (let seed = 0; seed < 24; seed++) {
+    const humans = ids.slice(0, 1 + seed % 3).map(id => ({ id, name: id }));
+    let s = startForeheadGame(humans, { level }, seed);
+    let steps = 0;
+    while (s.phase === 'play') {
+      assert.ok(++steps <= 114);
+      const actor = s.players[s.turnSeat];
+      s = actor.bot ? applyForeheadAction(s, actor.playerId,
+        chooseForeheadAction(getForeheadPlayerView(s, actor.playerId))) : playAny(s);
+    }
+    assert.ok(s.outcome);
+  }
+});
