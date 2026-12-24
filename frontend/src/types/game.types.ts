@@ -5,10 +5,10 @@ import type { HideOptions } from './hide.types';
 import type { ForeheadOptions } from './forehead.types';
 import type { HiddenOptions } from './hidden.types';
 export type GameRoomStatus = 'waiting' | 'playing' | 'finished';
-export type GameType = 'toy-battle' | 'no-touch-kraken' | 'bomb-busters' | 'fellowship' | 'world-betting-cup' | 'multipitch' | 'three-pigs' | 'gacha' | 'paprika' | 'hide-and-seek' | 'colosseum' | 'forehead-mission' | 'hidden-animals' | 'burger' | 'desert' | 'hwalbindang';
+export type GameType = 'toy-battle' | 'no-touch-kraken' | 'bomb-busters' | 'fellowship' | 'world-betting-cup' | 'multipitch' | 'three-pigs' | 'gacha' | 'paprika' | 'hide-and-seek' | 'colosseum' | 'forehead-mission' | 'hidden-animals' | 'burger' | 'desert' | 'hwalbindang' | 'mart';
 
 /** 비공개 정보가 있어 세션 토큰과 플레이어별 상태 복원을 쓰는 게임 */
-export const PRIVATE_GAME_TYPES: GameType[] = ['bomb-busters', 'fellowship', 'world-betting-cup', 'multipitch', 'three-pigs', 'gacha', 'paprika', 'hide-and-seek', 'colosseum', 'forehead-mission', 'hidden-animals', 'burger', 'desert', 'hwalbindang'];
+export const PRIVATE_GAME_TYPES: GameType[] = ['bomb-busters', 'fellowship', 'world-betting-cup', 'multipitch', 'three-pigs', 'gacha', 'paprika', 'hide-and-seek', 'colosseum', 'forehead-mission', 'hidden-animals', 'burger', 'desert', 'hwalbindang', 'mart'];
 
 export interface Player {
   id: string;

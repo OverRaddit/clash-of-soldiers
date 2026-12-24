@@ -1,5 +1,6 @@
 import { chooseForeheadAction } from './forehead-mission/bot';
 import { applyForeheadAction, ForeheadAction, ForeheadGameState, ForeheadOptions, getForeheadPlayerView } from './forehead-mission/engine';
+import { martAction } from './mart';
 import { hwalbindangAction } from './hwalbindang';
 import { burgerAction } from './burger';
 import { desertAction, playDesertBot } from './desert';
@@ -392,7 +393,7 @@ export class GameRoomGateway implements OnGatewayConnection, OnGatewayDisconnect
         this.emitPrivateStateToAll(room, '가챠 가게가 문을 열었습니다! 최애와 차애를 고르세요.', 'game_started');
       } else if (room.gameType === 'paprika') {
         this.emitPrivateStateToAll(room, '파프리카 농장에 모였습니다! 선플레이어부터 토큰을 뒷면으로 놓으세요.', 'game_started');
-      } else if (room.gameType === 'burger' || room.gameType === 'desert' || room.gameType === 'hwalbindang') {
+      } else if (room.gameType === 'burger' || room.gameType === 'desert' || room.gameType === 'mart' || room.gameType === 'hwalbindang') {
         if (room.gameType === 'desert') this.desertReadyAt.set(room, Date.now() + 950);
         this.emitPrivateStateToAll(room, '', 'game_started');
       } else if (room.gameType === 'forehead-mission') {
@@ -1106,6 +1107,23 @@ export class GameRoomGateway implements OnGatewayConnection, OnGatewayDisconnect
     }
     if (finished) room.finishGame();
     this.emitPrivateStateToAll(room, '', finished ? 'game_ended' : 'table_updated');
+  }
+
+  @SubscribeMessage('mart_action')
+  handleMartAction(
+    @ConnectedSocket() client: Socket,
+    @MessageBody() data: { roomId: string; playerId: string; action: Parameters<typeof martAction>[2] },
+  ) {
+    try {
+      const room = this.requireMember(client, data?.roomId, data?.playerId, 'mart');
+      if (room.status !== 'playing' || !room.gameState) throw new Error('장보기가 진행 중이 아닙니다.');
+      martAction(room.gameState, data.playerId, data.action);
+      const finished = room.gameState.phase === 'finished';
+      if (finished) room.finishGame();
+      this.emitPrivateStateToAll(room, '', finished ? 'game_ended' : 'mart_updated');
+    } catch (error) {
+      client.emit('mart_error', { message: error.message });
+    }
   }
 
   @SubscribeMessage('hwalbindang_action')

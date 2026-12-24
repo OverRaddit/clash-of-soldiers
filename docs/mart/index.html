@@ -1,0 +1,25 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>쉿! 장보기 · 탐색 화면 시안</title>
+<style>
+body{margin:auto;background:#faf4df;color:#123f39;font:bold 16px system-ui;text-align:center}
+header{background:#124c43;color:white;padding:20px;border-bottom:12px dashed #fcad45}
+main{max-width:850px;margin:26px auto;display:grid;grid-template-columns:2fr 1fr;gap:16px;padding:10px}
+section{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+article{background:#287566;color:white;border:3px solid white;box-shadow:0 3px #163f38;border-radius:12px;display:grid;place-items:center;padding:6px;min-height:74px}
+article.open,aside{background:white;color:#124c43;border:3px solid #ffa62f}
+small{justify-self:start}aside{border-radius:15px;padding:12px}b{display:block;padding:14px;border-radius:10px;background:#ffbf45;margin:8px auto}footer{background:#124c43;color:white;padding:14px}footer article{margin:auto;width:104px;background:#fff8da;color:#124c43}
+@media(max-width:680px){main{grid-template-columns:1fr;margin:0}aside{padding:4px}article{font-size:13px;min-height:55px}}
+</style>
+<header>🛒 쉿! 장보기　　3번째 차례　　1 / 4 완료　　 규칙　 나가기</header>
+<main><section></section>
+<aside>▶ 나　 유진 ✓　 도현　 하늘
+<h2>나만 보는 탐색</h2>상품과 수량을 한 장씩 고르세요. 서로 다른 구역도 가능해요.
+<b>선택 공개</b>그냥 덮기
+<hr><b>PICK!</b>차례와 관계없이 구매</aside></main>
+<footer>내 장보기 목록 · 비공개<article>🍎<br>사과 × 2</article></footer>
+<script>
+for(let i=0;i<16;i++){
+let open=i===2||i===9;
+document.querySelector('section').innerHTML+='<article class="'+(open?'open':'')+'"><small>'+('ABCD'[i>>2])+(1+i%4)+'</small>'+(i===2?'🍎 사과<br>1개':i===9?'🥛 우유<br>3개':i===12?'✓ 품절':'▧　?')+'</article>'
+}
+</script></html>

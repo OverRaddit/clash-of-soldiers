@@ -24,6 +24,7 @@ const GAME_TYPE_CONFIG: Record<GameType, { label: string; minPlayers: number; ma
   paprika: { label: '파프리카 대축제', minPlayers: 3, maxPlayers: 6, hold: 'red', meta: '3–6인 · 블러핑 준협력', description: ' — 육각 농장에 씨앗과 도둑을 뒷면으로 심고, 파프리카 25개를 함께 모을지 친구의 등을 칠지 고르는 눈치 게임.' },
   'hide-and-seek': { label: '동물들의 숨바꼭질', minPlayers: 3, maxPlayers: 6, hold: 'orange', meta: '3–6인 · 추리 블러핑', description: ' — 은신처 7곳을 몰래 엿보고 진짜 또는 가짜 동물 단서를 남겨, 누가 어디 숨었는지 가장 많이 맞히는 추리 게임.' },
   burger: { label: '햄버거 쌓기', minPlayers: 2, maxPlayers: 4, hold: 'red', meta: '혼자 가능 · 2–4석 · 협력 트릭테이킹', description: ' — 빈자리는 AI가 맡아요. 힌트를 주고 동시에 재료를 내서 주문서대로 버거를 쌓아요.' },
+  mart: { label: '쉿! 장보기', minPlayers: 4, maxPlayers: 6, hold: 'green', meta: '4–6인 · 무언 협력', description: ' — 말없이 매대를 탐색하고 재고를 바꿔 모두의 장보기 목록을 완성하세요.' },
   hwalbindang: { label: '활빈당', minPlayers: 4, maxPlayers: 8, hold: 'yellow', meta: '4–8인 · 심리전 · 10–15분', description: ' — 탐관오리의 곳간을 털어 온 활빈당! 백성들에게 나눠주기 전에, 우리 몫을 나눠보자!' },
   desert: { label: '사막의 저주', minPlayers: 3, maxPlayers: 6, hold: 'yellow', meta: '3~6인 멀티플레이 · AI 선택', description: ' — 사람끼리 3~6명이 함께 플레이해요. 혼자 또는 둘이서도 AI와 시작할 수 있어요.' },
   'forehead-mission': { label: '이마 위의 임무', minPlayers: 4, maxPlayers: 4, hold: 'purple', meta: '혼자 가능 · 4석 · 협력 트릭테이킹', description: ' — 빈자리는 AI가 맡아요. 내 이마의 ♠ 임무 카드는 나만 못 봅니다. 내 숫자를 추리하고 동료에게 트릭을 양보해 두 임무를 한 번에 완수하세요. 팀 목표는 ♠ 12장!' },

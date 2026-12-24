@@ -1,3 +1,4 @@
+import MartGame from './MartGame';
 import { ForeheadClientState } from '../types/forehead.types';
 import ForeheadGame from './ForeheadGame';
 import HwalbindangGame from './HwalbindangGame';
@@ -203,7 +204,7 @@ const GameRoom: React.FC<GameRoomProps> = ({
     };
 
     const handleGameEnded = (data: any) => {
-      if (data.room?.gameType === 'burger' || data.room?.gameType === 'desert' || data.room?.gameType === 'hwalbindang') {
+      if (data.room?.gameType === 'burger' || data.room?.gameType === 'desert' || data.room?.gameType === 'mart' || data.room?.gameType === 'hwalbindang') {
         if (data.room.id === initialRoom.id) setRoom(data.room);
         return;
       }
@@ -493,8 +494,10 @@ const GameRoom: React.FC<GameRoomProps> = ({
     socketService.onHiddenError(handleKrakenError);
     socketService.onHideError(handleKrakenError);
     const activeSocket = socketService.getSocket();
+    activeSocket?.on('mart_updated', handleSnapshot);
     activeSocket?.on('hwalbindang_updated', handleSnapshot);
     activeSocket?.on('table_updated', handleSnapshot);
+    activeSocket?.on('mart_error', handleKrakenError);
     activeSocket?.on('hwalbindang_error', handleKrakenError);
     activeSocket?.on('table_error', handleKrakenError);
     activeSocket?.on('room_state', handleSnapshot);
@@ -540,8 +543,10 @@ const GameRoom: React.FC<GameRoomProps> = ({
         socket.off('forehead_error', handleKrakenError);
         socket.off('hidden_state_updated', handleHiddenStateUpdated);
         socket.off('hidden_error', handleKrakenError);
+        socket.off('mart_updated', handleSnapshot);
         socket.off('hwalbindang_updated', handleSnapshot);
         socket.off('table_updated', handleSnapshot);
+        socket.off('mart_error', handleKrakenError);
         socket.off('hwalbindang_error', handleKrakenError);
         socket.off('table_error', handleKrakenError);
         socket.off('hide_error', handleKrakenError);
@@ -672,6 +677,13 @@ const GameRoom: React.FC<GameRoomProps> = ({
     return <GachaGame room={room} playerId={playerId} state={gachaState}
       message={message} messageType={messageType} onLeaveRoom={handleLeaveRoom}
       onReturnToRoom={handleReturnToRoom} />;
+  }
+
+  if (room.gameType === 'mart') {
+    return room.gameState ? <MartGame key={room.gameState.deal} state={room.gameState}
+      roomId={room.id} playerId={playerId} host={room.hostId === playerId}
+      error={messageType === 'error' ? message : ''} leave={handleLeaveRoom} reset={handleReturnToRoom} />
+      : <button onClick={() => socketService.getRoomState(room.id)}>게임 불러오기</button>;
   }
 
   if (room.gameType === 'hwalbindang') {

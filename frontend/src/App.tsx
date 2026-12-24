@@ -27,6 +27,7 @@ const ENTRY_GAMES: { id: string; label: string; color: HoldColor }[] = [
   { id: 'hide-and-seek', label: '동물들의 숨바꼭질', color: 'orange' },
   { id: 'forehead-mission', label: '이마 위의 임무', color: 'purple' },
   { id: 'hidden-animals', label: '숨은 동물 찾기', color: 'green' },
+  { id: 'mart', label: '쉿! 장보기', color: 'green' },
   { id: 'hwalbindang', label: '활빈당', color: 'yellow' },
   { id: 'desert', label: '사막의 저주', color: 'yellow' },
   { id: 'burger', label: '햄버거 쌓기', color: 'red' },

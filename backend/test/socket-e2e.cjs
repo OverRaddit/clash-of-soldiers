@@ -9,9 +9,9 @@ const { ValidationPipe } = require('@nestjs/common');
 const { io } = require('../../frontend/node_modules/socket.io-client');
 const { AppModule } = require('../dist/app.module');
 
-const errors = ['forehead_error', 'hwalbindang_error', 'table_error', 'join_room_error', 'start_game_error', 'toggle_ready_error', 'leave_room_error',
+const errors = ['mart_error', 'forehead_error', 'hwalbindang_error', 'table_error', 'join_room_error', 'start_game_error', 'toggle_ready_error', 'leave_room_error',
   'get_room_state_error', 'bomb_busters_error', 'fellowship_error', 'kraken_error', 'connect_error'];
-const trackedEvents = ['forehead_state_updated', 'hwalbindang_updated', 'table_updated', 'join_room_success', 'room_updated', 'room_state', 'game_started', 'bomb_busters_state_updated', 'fellowship_state_updated', 'game_ended'];
+const trackedEvents = ['mart_updated', 'forehead_state_updated', 'hwalbindang_updated', 'table_updated', 'join_room_success', 'room_updated', 'room_state', 'game_started', 'bomb_busters_state_updated', 'fellowship_state_updated', 'game_ended'];
 const connections = new Set();
 const privacyFailures = [];
 let baseUrl;
@@ -452,6 +452,57 @@ async function foreheadScenario() {
   console.log('PASS forehead-mission', moves);
 }
 
+async function martScenario(count) {
+  const { clients, roomId } = await createGame('mart', count);
+  const host = clients[0];
+  await broadcast(clients, host, 'start_game', { roomId, hostId: host.playerId }, 'game_started');
+  const send = (actor, type, a, b) => broadcast(clients, actor, 'mart_action', {
+    roomId, playerId: actor.playerId, action: { deal: host.view.deal, step: host.view.step, type, a, b },
+  }, ['mart_updated', 'game_ended']);
+  const current = () => clients[host.view.turn];
+  assert.equal(new Set(clients.map(c => c.view.goal.item)).size, count);
+  const known = new Map();
+  for (let n = 0; known.size < 16 && n < 200; n++) {
+    const actor = current();
+    await send(actor, 'scan');
+    const [a,b] = actor.view.scan;
+    assert.notEqual(a,b);
+    for (const c of clients) {
+      assert.equal(c.view.tiles.filter(t => t.item).length, c === actor ? 2 : 0);
+      assert.ok(c.view.seats.every(p => !p.goal));
+    }
+    for (const i of [a,b]) known.set(i, actor.view.tiles[i]);
+    await send(actor, 'share', a, b);
+    for (const c of clients) {
+      assert.equal(c.view.tiles[a].item, known.get(a).item);
+      assert.equal(c.view.tiles[a].count, undefined);
+      assert.equal(c.view.tiles[b].item, undefined);
+      assert.equal(c.view.tiles[b].count, known.get(b).count);
+    }
+  }
+  assert.equal(known.size, 16);
+  for (const [i,c] of clients.entries()) {
+    const {item,count:need} = c.view.goal;
+    const [a,tile] = [...known].find(([,t]) => t.item === item);
+    if (tile.count < need) {
+      const [b,other] = [...known].find(([,t]) => t.count >= need);
+      await send(current(), 'swap', a, b);
+      other.count = tile.count;
+    }
+    await send(c, 'pick', a);
+    known.delete(a);
+    if (!i) {
+      await send(c, 'help', 1);
+      assert.deepEqual(c.view.helping.goal, clients[1].view.goal);
+      assert.ok(clients.slice(1).every(p => !p.view.helping));
+    }
+  }
+  assert.ok(clients.every(c => c.room.status === 'finished'));
+  await broadcast(clients, host, 'return_to_room', { roomId, playerId: host.playerId }, 'room_updated');
+  await cleanRoom(clients, roomId);
+  console.log('PASS mart', count);
+}
+
 async function hwalbindangScenario(count) {
   const { clients, roomId } = await createGame('hwalbindang', count);
   const host = clients[0];
@@ -522,6 +573,8 @@ async function tableScenario(gameType, count, capacity = count) {
     baseUrl = `http://127.0.0.1:${app.getHttpServer().address().port}`;
     let scenarios=0;
     if (!process.env.CAMPAIGN_ONLY && !process.env.FELLOWSHIP_ONLY && !process.env.TRAINING_ONLY) {
+      for (const count of [4, 5, 6]) { await martScenario(count); scenarios++; }
+      if (process.env.MART_ONLY) return;
       for (const count of [4, 8]) { await hwalbindangScenario(count); scenarios++; }
       if (process.env.HWALBINDANG_ONLY) return;
       await foreheadScenario(); scenarios++;

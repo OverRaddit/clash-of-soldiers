@@ -1,0 +1,278 @@
+.mart {
+  min-height: calc(100dvh - 66px);
+  background: #faf4df;
+  color: #123f39;
+  font: 600 16px/1.45 system-ui;
+  text-align: center;
+  word-break: keep-all;
+}
+.mart * {
+  box-sizing: border-box;
+}
+.mart button {
+  cursor: pointer;
+  font: inherit;
+  border: 0;
+  background: #176657;
+  color: white;
+  padding: 11px;
+  border-radius: 10px;
+  overflow-wrap: anywhere;
+}
+.mart button:disabled {
+  cursor: default;
+}
+.mart button:enabled:hover {
+  filter: brightness(1.12);
+}
+.mart header,
+.mart .hand {
+  background: #124c43;
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+.mart header {
+  padding: 12px 4%;
+  position: relative;
+  margin-bottom: 12px;
+}
+.mart header:after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  width: 100%;
+  height: 12px;
+  background: repeating-linear-gradient(90deg, #f6b345 0 26px, #fff3cd 26px 52px);
+  box-shadow: 0 3px 0 #714c261c;
+}
+.mart header strong {
+  font-size: 24px;
+  margin-right: auto;
+}
+.martLayout {
+  display: grid;
+  grid-template-columns: 1.85fr 1fr;
+  max-width: 950px;
+  gap: 24px;
+  margin: auto;
+  padding: 24px 12px;
+  align-items: center;
+}
+.martGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+.mart .rack {
+  background: repeating-linear-gradient(135deg, #257869 0 6px, #247466 6px 12px);
+  color: white;
+  border: 3px solid #fff;
+  border-radius: 14px;
+  box-shadow: 0 3px #143d37;
+  display: flex;
+  flex-direction: column;
+  height: clamp(92px, 14vh, 140px);
+  padding: 5px;
+  align-items: stretch;
+  justify-content: center;
+}
+.mart .rack small {
+  text-align: left;
+  font-size: 12px;
+  position: relative;
+}
+.mart .rack button {
+  flex: 1;
+  padding: 0;
+  background: none;
+  color: inherit;
+  font-size: 15px;
+  letter-spacing: -0.5px;
+}
+.mart .rack span {
+  display: block;
+  font-size: 24px;
+}
+.mart .rack b {
+  display: inline-block;
+  background: #103d3880;
+  color: white;
+  border-radius: 18px;
+  min-width: 36px;
+}
+.mart .rack.open {
+  background: white;
+  color: #124c43;
+  border-color: #ffbd47;
+}
+.mart .rack.open span {
+  font-size: 15px;
+}
+.mart .rack.open b {
+  background: #166357;
+}
+.mart .rack.active,
+.mart .rack button[aria-pressed='true'] {
+  background: #ffbf45;
+  color: #143d37;
+}
+.mart .rack.sold {
+  background: #e6e3d1;
+  color: #596860;
+  box-shadow: none;
+}
+.mart aside,
+.martRules {
+  max-width: 900px;
+  margin: auto;
+  background: white;
+  border-radius: 18px;
+  padding: 20px;
+  box-shadow: 0 4px #dacfb5;
+  width: 100%;
+  overflow-wrap: anywhere;
+}
+.martRules {
+  text-align: left;
+}
+.martSeats,
+.martActions {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.martSeats span {
+  padding: 6px;
+  background: #e9f2ee;
+  border-radius: 8px;
+  font-size: 14px;
+  flex: 1 1 42%;
+}
+.martSeats .current,
+.mart .gold {
+  background: #ffbf45;
+  color: #153e37;
+}
+.martActions button {
+  flex: 1;
+}
+.mart button.gold:disabled {
+  background: #eee;
+  color: #666;
+}
+.mart aside > button {
+  width: 100%;
+  margin-top: 12px;
+}
+.mart h2 {
+  font-size: 23px;
+  margin: 18px 0 10px;
+}
+.mart p {
+  margin: 10px 0;
+  font-size: 14px;
+}
+.mart [role='alert'] {
+  color: #ad3024;
+}
+.mart .hand {
+  padding: 14px;
+  gap: 28px;
+}
+.mart .hand small {
+  display: block;
+  color: #aad9c8;
+}
+.mart .slot,
+.mart .zoom {
+  background: #fff7da;
+  color: #124c43;
+  border: 3px solid white;
+  border-radius: 12px;
+  box-shadow: 0 4px #102f2b;
+  width: 120px;
+  padding: 6px;
+  transform: rotate(var(--angle, 0deg));
+}
+.mart .hand em {
+  display: block;
+  font: normal 36px system-ui;
+}
+.mart .zoom {
+  position: fixed;
+  left: clamp(90px, var(--x), 100vw - 90px);
+  bottom: var(--bottom);
+  transform: translateX(-50%);
+  pointer-events: none;
+  z-index: 4;
+  font-size: 22px;
+  width: 172px;
+}
+.mart .zoom em {
+  font-size: 70px;
+}
+@media (max-width: 700px) {
+  .martLayout {
+    grid-template-columns: 1fr;
+    padding: 14px 8px;
+    gap: 14px;
+  }
+  .mart header {
+    gap: 5px;
+    font-size: 12px;
+    padding: 8px;
+  }
+  .mart header strong {
+    font-size: 16px;
+  }
+  .mart header button {
+    padding: 9px 6px;
+  }
+  .martGrid {
+    gap: 6px;
+  }
+  .mart .rack {
+    height: clamp(78px, 10.5dvh, 106px);
+    padding: 2px;
+    border-width: 2px;
+  }
+  .mart .rack small {
+    font-size: 10px;
+  }
+  .mart .rack button,
+  .mart .rack.open span {
+    font-size: 12px;
+  }
+  .mart .rack span {
+    font-size: 18px;
+  }
+  .mart aside {
+    padding: 10px;
+  }
+  .martSeats span {
+    flex: 1 1 23%;
+    font-size: 12px;
+    padding: 4px;
+  }
+  .mart h2 {
+    font-size: 18px;
+    margin: 8px 0;
+  }
+  .mart p {
+    margin: 5px 0;
+    font-size: 13px;
+  }
+  .mart .hand {
+    padding: 8px;
+  }
+  .mart .hand em {
+    font-size: 24px;
+  }
+}
+.mart .rack svg {
+  display: block;
+  margin: 0 auto 3px;
+}
