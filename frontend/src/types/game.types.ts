@@ -4,10 +4,10 @@ import type { FellowshipChapterPreview } from './fellowship.types';
 import type { HideOptions } from './hide.types';
 import type { HiddenOptions } from './hidden.types';
 export type GameRoomStatus = 'waiting' | 'playing' | 'finished';
-export type GameType = 'toy-battle' | 'no-touch-kraken' | 'bomb-busters' | 'fellowship' | 'world-betting-cup' | 'multipitch' | 'three-pigs' | 'gacha' | 'paprika' | 'hide-and-seek' | 'colosseum' | 'hidden-animals' | 'burger';
+export type GameType = 'toy-battle' | 'no-touch-kraken' | 'bomb-busters' | 'fellowship' | 'world-betting-cup' | 'multipitch' | 'three-pigs' | 'gacha' | 'paprika' | 'hide-and-seek' | 'colosseum' | 'hidden-animals' | 'burger' | 'desert';
 
 /** 비공개 정보가 있어 세션 토큰과 플레이어별 상태 복원을 쓰는 게임 */
-export const PRIVATE_GAME_TYPES: GameType[] = ['bomb-busters', 'fellowship', 'world-betting-cup', 'multipitch', 'three-pigs', 'gacha', 'paprika', 'hide-and-seek', 'colosseum', 'hidden-animals', 'burger'];
+export const PRIVATE_GAME_TYPES: GameType[] = ['bomb-busters', 'fellowship', 'world-betting-cup', 'multipitch', 'three-pigs', 'gacha', 'paprika', 'hide-and-seek', 'colosseum', 'hidden-animals', 'burger', 'desert'];
 
 export interface Player {
   id: string;
@@ -16,9 +16,11 @@ export interface Player {
   isReady: boolean;
 }
 
+export type DesertDeckEntry = { name: string; group: '유물' | '원정 이벤트' | '개인 이벤트'; count: number; standard: number };
 export type BurgerDeckEntry = { item: string; rank: number; count: number; standard: number };
 
 export interface GameRoom {
+  desertDeck?: DesertDeckEntry[];
   burgerDeck?: BurgerDeckEntry[];
   id: string;
   name: string;

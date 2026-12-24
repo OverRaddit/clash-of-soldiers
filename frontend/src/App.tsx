@@ -26,6 +26,7 @@ const ENTRY_GAMES: { id: string; label: string; color: HoldColor }[] = [
   { id: 'paprika', label: '파프리카 대축제', color: 'red' },
   { id: 'hide-and-seek', label: '동물들의 숨바꼭질', color: 'orange' },
   { id: 'hidden-animals', label: '숨은 동물 찾기', color: 'green' },
+  { id: 'desert', label: '사막의 저주', color: 'yellow' },
   { id: 'burger', label: '햄버거 쌓기', color: 'red' },
 ];
 

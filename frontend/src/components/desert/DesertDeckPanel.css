@@ -1,0 +1,138 @@
+.desert-deck {
+  container-type: inline-size;
+  padding: 14px;
+  border-radius: 16px;
+  background: #fffaec;
+  border: 2px solid #453326;
+  box-shadow: 0 3px #453326;
+  color: #372617;
+  font-size: 14px;
+  min-width: 0;
+}
+.desert-deck .dd-head,
+.desert-deck h4,
+.desert-deck .dd-actions,
+.desert-deck .dd-card,
+.desert-deck .dd-count {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 7px;
+}
+.desert-deck .dd-head {
+  font-size: 18px;
+}
+.desert-deck .dd-head b,
+.desert-deck h4 span {
+  color: #116057;
+}
+.desert-deck p {
+  font-size: 13px;
+  line-height: 1.5;
+  word-break: keep-all;
+  margin: 10px 0;
+}
+.desert-deck h4 {
+  margin: 15px 0 6px;
+  font-size: 15px;
+  border-bottom: 1px solid #dbc9a7;
+  padding: 0 2px 6px;
+}
+.desert-deck .dd-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 238px), 1fr));
+  gap: 4px 10px;
+}
+.desert-deck .dd-card {
+  padding: 5px;
+  border-radius: 8px;
+  min-width: 0;
+  word-break: keep-all;
+}
+.desert-deck .art {
+  width: 34px;
+  height: 34px;
+  flex: none;
+  background: url('./cards.webp');
+  background-size: 402% 302%;
+  border-radius: 6px;
+  box-shadow: 0 1px 2px #291c1355;
+}
+.desert-deck .dd-card span {
+  flex: 1;
+  font-weight: bold;
+  font-size: 13px;
+}
+.desert-deck small {
+  display: block;
+  font-weight: 500;
+  color: #694c21;
+}
+.desert-deck .dd-adjusted {
+  background: #ffe7a6;
+}
+.desert-deck button,
+.desert-deck input {
+  box-sizing: border-box;
+  min-width: 0;
+  cursor: pointer;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  background: white;
+  border: 1px solid #b79970;
+  border-radius: 8px;
+  padding: 8px 11px;
+}
+.desert-deck button:disabled {
+  cursor: default;
+  opacity: 0.42;
+}
+.desert-deck button:hover:enabled {
+  border-color: #104c43;
+  box-shadow: 0 1px #104c43;
+}
+.desert-deck .dd-count {
+  gap: 2px;
+}
+.desert-deck .dd-count button {
+  width: 29px;
+  height: 34px;
+  padding: 0;
+  font-size: 18px;
+}
+.desert-deck input {
+  cursor: text;
+  width: 41px;
+  height: 34px;
+  appearance: textfield;
+  text-align: center;
+  padding: 0;
+  font-size: 16px;
+}
+.desert-deck input::-webkit-inner-spin-button,
+.desert-deck input::-webkit-outer-spin-button {
+  appearance: none;
+}
+.desert-deck .dd-actions {
+  justify-content: flex-start;
+  flex-wrap: wrap;
+}
+.desert-deck .dd-save {
+  background: #11554d;
+  flex: 1;
+  color: #fff;
+  border-color: #10463e;
+}
+.desert-deck .dd-error {
+  color: #9e2716;
+  font-weight: 700;
+}
+@container (max-width:220px) {
+  .desert-deck .art {
+    display: none;
+  }
+  .desert-deck .dd-card {
+    padding: 4px 0;
+  }
+}

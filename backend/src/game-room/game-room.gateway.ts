@@ -1,4 +1,5 @@
 import { burgerAction } from './burger';
+import { desertAction, playDesertBot } from './desert';
 import { TableAction } from './table-cards';
 import {
   WebSocketGateway,
@@ -61,6 +62,8 @@ export class GameRoomGateway implements OnGatewayConnection, OnGatewayDisconnect
   private disconnectedClients: Map<string, DisconnectedClient> = new Map();
   private reconnectTimeout = 30 * 1000; // 30초
   private shuttingDown = false;
+  private readonly desertReadyAt = new WeakMap<GameRoom, number>();
+  private desertClock?: ReturnType<typeof setInterval>;
   private bombClock?: ReturnType<typeof setInterval>;
 
   constructor(
@@ -80,10 +83,20 @@ export class GameRoomGateway implements OnGatewayConnection, OnGatewayDisconnect
       for (const room of this.gameRoomService.getActiveBombRooms()) this.tickBombRoom(room);
     }, 250);
     this.bombClock.unref();
+    this.desertClock = setInterval(() => {
+      if (this.shuttingDown) return;
+      for (const room of this.gameRoomService.getActiveDesertRooms()) {
+        // Count from the last move in this room, including the human before the first bot.
+        if (Date.now() < (this.desertReadyAt.get(room) ?? 0)) continue;
+        if (playDesertBot(room.gameState)) this.publishTable(room);
+      }
+    }, 100);
+    this.desertClock.unref();
   }
 
   onModuleDestroy() {
     this.shuttingDown = true;
+    if (this.desertClock) clearInterval(this.desertClock);
     if (this.bombClock) clearInterval(this.bombClock);
     for (const disconnected of this.disconnectedClients.values()) {
       clearTimeout(disconnected.timer);
@@ -249,6 +262,20 @@ export class GameRoomGateway implements OnGatewayConnection, OnGatewayDisconnect
     }
   }
 
+  @SubscribeMessage('set_desert_deck')
+  handleSetDesertDeck(
+    @ConnectedSocket() client: Socket,
+    @MessageBody() data: { roomId: string; playerId: string; counts: number[] },
+  ) {
+    try {
+      this.requireMember(client, data?.roomId, data?.playerId, 'desert');
+      const room = this.gameRoomService.setDesertDeck(data.roomId, data.playerId, data.counts);
+      this.emitRoomUpdate(room, 'desert_deck_changed', '덱을 적용했습니다. 구성을 확인하고 준비해 주세요.');
+    } catch (error) {
+      client.emit('table_error', { message: error.message });
+    }
+  }
+
   @SubscribeMessage('set_burger_deck')
   handleSetBurgerDeck(
     @ConnectedSocket() client: Socket,
@@ -333,7 +360,8 @@ export class GameRoomGateway implements OnGatewayConnection, OnGatewayDisconnect
         this.emitPrivateStateToAll(room, '가챠 가게가 문을 열었습니다! 최애와 차애를 고르세요.', 'game_started');
       } else if (room.gameType === 'paprika') {
         this.emitPrivateStateToAll(room, '파프리카 농장에 모였습니다! 선플레이어부터 토큰을 뒷면으로 놓으세요.', 'game_started');
-      } else if (room.gameType === 'burger') {
+      } else if (room.gameType === 'burger' || room.gameType === 'desert') {
+        if (room.gameType === 'desert') this.desertReadyAt.set(room, Date.now() + 950);
         this.emitPrivateStateToAll(room, '', 'game_started');
       } else if (room.gameType === 'hidden-animals') {
         this.emitPrivateStateToAll(room, '숨은 동물 찾기가 시작되었습니다! 선플레이어부터 은신처 2곳을 엿보세요.', 'game_started');
@@ -1032,6 +1060,15 @@ export class GameRoomGateway implements OnGatewayConnection, OnGatewayDisconnect
 
   private publishTable(room: GameRoom) {
     const finished = room.gameState.phase === 'finished';
+    if (room.gameType === 'desert') {
+      const { seats, move } = room.gameState;
+      const watching = seats.every(p => p.bot || p.out);
+      // Allow the match, curse and optional contract to resolve before another AI draw.
+      const duration = move?.duplicate
+        ? 4600 + move.discarded.length * 370
+        : (move?.drawn ? 1100 : 550) + (move?.discarded.length ?? 0) * 240;
+      this.desertReadyAt.set(room, Date.now() + duration * (watching ? 0.6 : 1));
+    }
     if (finished) room.finishGame();
     this.emitPrivateStateToAll(room, '', finished ? 'game_ended' : 'table_updated');
   }
@@ -1042,9 +1079,11 @@ export class GameRoomGateway implements OnGatewayConnection, OnGatewayDisconnect
     @MessageBody() data: { roomId: string; playerId: string; action: TableAction },
   ) {
     try {
-      const room = this.requireMember(client, data?.roomId, data?.playerId, 'burger');
+      const room = this.requireMember(client, data?.roomId, data?.playerId);
       if (room.status !== 'playing' || !room.gameState) throw new Error('진행 중인 게임이 없습니다.');
-      burgerAction(room.gameState, data.playerId, data.action);
+      if (room.gameType === 'burger') burgerAction(room.gameState, data.playerId, data.action);
+      else if (room.gameType === 'desert') desertAction(room.gameState, data.playerId, data.action);
+      else throw new Error('다른 게임의 행동입니다.');
       this.publishTable(room);
     } catch (error) {
       client.emit('table_error', { message: error.message });

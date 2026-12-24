@@ -194,7 +194,7 @@ const GameRoom: React.FC<GameRoomProps> = ({
     };
 
     const handleGameEnded = (data: any) => {
-      if (data.room?.gameType === 'burger') {
+      if (data.room?.gameType === 'burger' || data.room?.gameType === 'desert') {
         if (data.room.id === initialRoom.id) setRoom(data.room);
         return;
       }
@@ -541,6 +541,7 @@ const GameRoom: React.FC<GameRoomProps> = ({
         missions={room.bombMissions}
         onFellowshipChapterChange={chapter => socketService.selectFellowshipChapter(room.id, playerId, chapter)}
         onHideOptionsChange={options => socketService.setHideOptions(room.id, playerId, options)}
+        onDesertDeckChange={counts => socketService.setDesertDeck(room.id, playerId, counts)}
         onBurgerDeckChange={counts => socketService.setBurgerDeck(room.id, playerId, counts)}
         onHiddenOptionsChange={options => socketService.setHiddenOptions(room.id, playerId, options)}
       />
@@ -639,7 +640,7 @@ const GameRoom: React.FC<GameRoomProps> = ({
       onReturnToRoom={handleReturnToRoom} />;
   }
 
-  if (room.gameType === 'burger') {
+  if (room.gameType === 'burger' || room.gameType === 'desert') {
     return room.gameState ? <TableGame game={room.gameType} state={room.gameState}
       roomId={room.id} playerId={playerId} host={room.hostId === playerId}
       error={messageType === 'error' ? message : ''} leave={handleLeaveRoom} reset={handleReturnToRoom} />

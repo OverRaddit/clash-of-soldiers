@@ -1,9 +1,25 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { startBurger, burgerAction, burgerView } = require('../dist/game-room/burger');
+const {
+  startDesert,
+  defaultDesertDeck,
+  configureDesertDeck,
+  desertAction,
+  desertView,
+  setBonus,
+  playDesertBot,
+} = require('../dist/game-room/desert');
 const players = (n) => Array.from({ length: n }, (_, i) => ({ id: String(i), name: 'P' + i }));
 const submit = (s, i, type = 'play', value = 0) =>
   burgerAction(s, String(i), { deal: s.deal, step: s.step, type, value });
+
+const expedition = () => {
+  const s = startDesert(players(3));
+  s.turn = s.leader = 0;
+  return s;
+};
+const act = (s, type = 'draw') => desertAction(s, String(s.turn), { deal: s.deal, step: s.step, type });
 
 test('burger hands, category hints, hidden commitments and replay guards', () => {
   for (const n of [2, 3, 4]) {
@@ -213,4 +229,234 @@ test('numbered blanks are sorted, but never count as ingredients or layers', () 
   );
   assert.deepEqual(s.stack, s.order);
   assert.deepEqual(s.results, [true]);
+});
+
+test('expedition deck composition and non-cumulative bonuses', () => {
+  for (const n of [3, 4, 5, 6]) {
+    const { pile } = startDesert(players(n));
+    assert.equal(pile.length, [63, 71, 78, 87][n - 3]);
+    assert.equal(pile.filter((c) => c === '연료').length, n < 5 ? 4 : 3);
+    assert.equal(pile.filter((c) => c === '스카라베').length, n === 3 ? 4 : 5);
+  }
+  assert.deepEqual([4, 5, 6, 7, 13].map(setBonus), [0, 5, 5, 12, 12]);
+});
+test('private chained scopes, water supply and immediate retreat', () => {
+  const s = expedition();
+  s.pile.push('비상 배낭', '망원경', '망원경');
+  s.dry = 1;
+  act(s);
+  assert.throws(() => desertAction(s, '1', { step: s.step, deal: s.deal, type: 'top' }));
+  act(s, 'reveal');
+  assert.equal(desertView(s, '0').peek, '비상 배낭');
+  assert.equal(desertView(s, '1').peek, undefined);
+  assert.equal(desertView(s).pile, undefined);
+  assert.equal(desertView(s).discard, undefined);
+  act(s, 'reveal');
+  act(s, 'supply');
+  assert.equal(s.dry, 0);
+  assert.equal(s.phase, 'after');
+  act(s, 'exit');
+  assert.equal(s.firstOut, 0);
+  assert.equal(s.seats[0].score, -1);
+});
+test('scope keeps card private, solo limit persists after supply and fire still strands', () => {
+  const s = expedition();
+  act(s, 'exit');
+  act(s, 'exit');
+  assert.equal(s.limit, 4);
+  s.dry = 2;
+  s.pile.push('비상 배낭', '식수고갈', '망원경');
+  act(s);
+  act(s, 'top');
+  act(s, 'stay');
+  act(s);
+  assert.equal(s.dry, 3);
+  act(s);
+  act(s, 'supply');
+  assert.equal(s.limit, 4);
+  assert.equal(s.dry, 2);
+  s.fuel = 2;
+  s.pile.push('화재');
+  act(s);
+  assert.equal(s.end, '화재 고립');
+  act(s, 'next');
+  assert.equal(s.leader, 0);
+  assert.equal(s.limit, 3);
+});
+test('contract is spent once, then duplicate clears cargo without eliminating player', () => {
+  const s = expedition();
+  act(s, 'exit');
+  act(s, 'exit');
+  s.pile.push('항아리', '항아리', '투탕카멘의 계약', '투탕카멘의 계약', '항아리');
+  for (let i = 0; i < 4; i++) act(s);
+  assert.deepEqual(s.seats[2].relics, ['항아리']);
+  assert.equal(s.seats[2].contract, false);
+  act(s);
+  assert.deepEqual(s.seats[2].relics, []);
+  assert.equal(s.turn, 2);
+});
+test('curse overrides flare and arrival, end of scope cannot trigger retreat on arrival', () => {
+  for (const c of ['연료', '화재', '식수고갈']) {
+    const s = expedition();
+    s.fuel = s.dry = 2;
+    for (const p of s.seats) {
+      p.relics = ['스카라베', '앙크열쇠'];
+      p.flare = true;
+    }
+    s.seats[0].contract = true;
+    s.seats[2].flare = false;
+    s.pile.push(c, '망원경');
+    act(s);
+    act(s, 'reveal');
+    assert.equal(s.phase, 'review');
+    assert.throws(() => act(s, 'exit'));
+    assert.deepEqual(
+      s.seats.map((p) => p.score),
+      c === '연료' ? [0, 7, 7] : [0, 1, 0],
+    );
+    act(s, 'next');
+    assert.equal(s.turn, 1);
+  }
+});
+test('negative totals clamp once, ties share victory', () => {
+  const s = expedition();
+  for (let r = 1; r <= 3; r++) {
+    for (let i = 0; i < 3; i++) act(s, 'exit');
+    if (r < 3) {
+      assert.equal(s.seats[0].score, -r);
+      act(s, 'next');
+    }
+  }
+  assert.equal(s.phase, 'finished');
+  assert.deepEqual(s.winners, ['P0', 'P1', 'P2']);
+  assert.equal(s.seats[0].score, 0);
+});
+
+test('desert bots use private scope, emergency supplies and skip human decisions', () => {
+  const s = startDesert(players(1));
+  s.turn = 1;
+  s.dry = 2;
+  s.pile.push('비상 배낭', '망원경');
+  assert.ok(playDesertBot(s));
+  assert.equal(desertView(s, '0').peek, undefined);
+  assert.ok(playDesertBot(s));
+  assert.equal(s.phase, 'pack');
+  assert.ok(playDesertBot(s));
+  assert.equal(s.dry, 1);
+  assert.equal(s.phase, 'after');
+  assert.ok(playDesertBot(s));
+  assert.equal(s.turn, 2);
+  s.turn = 0;
+  assert.equal(playDesertBot(s), false);
+});
+
+test('all desert seat combinations finish three rounds and wait at each score screen', () => {
+  for (const capacity of [3, 4, 5, 6]) {
+    for (let people = 1; people < capacity; people++) {
+      const s = startDesert(players(people), capacity);
+      assert.equal(s.pile.length, [63, 71, 78, 87][capacity - 3]);
+      for (let actions = 0; s.phase !== 'finished'; actions++) {
+        assert.ok(actions < 500);
+        if (s.phase === 'review') {
+          assert.equal(playDesertBot(s), false);
+          desertAction(s, '0', { deal: s.deal, step: s.step, type: 'next' });
+        } else if (s.seats[s.turn].bot) assert.ok(playDesertBot(s));
+        else {
+          assert.equal(playDesertBot(s), false);
+          act(s, 'exit');
+        }
+      }
+      assert.ok(s.seats.every((p) => p.history.length === 3));
+      assert.equal(playDesertBot(s), false);
+    }
+  }
+});
+
+test('desert playback never publishes a private peek or older discards', () => {
+  for (const type of ['top', 'bottom']) {
+    const s = expedition();
+    s.discard.push('화재');
+    s.pile.push('자칼가면', '망원경');
+    act(s);
+    assert.equal(desertView(s, '0').peek, '자칼가면');
+    assert.equal(desertView(s, '1').move.drawn, '망원경');
+    act(s, type);
+    for (const id of ['0', '1', undefined]) {
+      const v = desertView(s, id);
+      assert.equal(v.peek, undefined);
+      assert.equal(v.move.drawn, undefined);
+      assert.deepEqual(v.move.discarded, ['망원경']);
+      assert.equal(JSON.stringify(v).includes('자칼가면'), false);
+    }
+  }
+});
+
+test('desert replay retains duplicate order and pre-settlement inventory', () => {
+  const s = expedition();
+  s.seats[0].relics = ['항아리', '청동홀'];
+  s.pile.push('항아리');
+  act(s);
+  assert.deepEqual(s.move.discarded, ['항아리', '청동홀', '항아리']);
+  s.seats[1].contract = true;
+  s.seats[1].flare = true;
+  s.seats[1].relics = ['금목걸이'];
+  s.fuel = 2;
+  s.pile.push('화재');
+  act(s);
+  assert.deepEqual(s.move.discarded, ['화재', '금목걸이', '투탕카멘의 계약', '비상 배낭']);
+  act(s,'next');
+  assert.equal(s.move, undefined);
+  const h = s.seats[1].history[0];
+  assert.deepEqual(h.relics, ['금목걸이']);
+  assert.ok(h.cursed && h.flare && h.points === 0);
+});
+
+test('duplicate playback names the matching relic and distinguishes contract defense after a scope', () => {
+  for (const defended of [false, true]) {
+    const s = expedition();
+    const p = s.seats[0];
+    p.relics = ['스카라베', '항아리', '금목걸이'];
+    p.contract = defended;
+    s.pile.push('항아리', '망원경');
+    act(s);
+    assert.equal(desertView(s, '1').move.duplicate, undefined);
+    act(s, 'reveal');
+    for (const viewer of ['0', '1', '2']) {
+      const { move, log } = desertView(s, viewer);
+      assert.equal(move.duplicate, true);
+      assert.equal(move.drawn, '항아리');
+      assert.equal(move.actor, 0);
+      assert.deepEqual(move.discarded, defended
+        ? ['망원경', '투탕카멘의 계약', '항아리']
+        : ['망원경', '스카라베', '항아리', '금목걸이', '항아리']);
+      assert.match(log.at(-1), defended ? /항아리 중복.*계약으로 방어/ : /항아리 중복.*미이라의 저주/);
+    }
+    assert.equal(s.phase, 'after');
+  }
+});
+
+test('custom desert decks validate counts and keep all three rounds and AI seats consistent', () => {
+  for (const n of [3, 4, 5, 6]) {
+    const base = defaultDesertDeck(n);
+    const counts = base.map(c => c.count);
+    assert.equal(counts.length, 19);
+    assert.equal(counts.reduce((a, b) => a + b), [63, 71, 78, 87][n - 3]);
+    for (const invalid of [null, counts.slice(1), [-1, ...counts.slice(1)], [1.5, ...counts.slice(1)],
+      [120, ...counts.slice(1)], base.map(c => c.name === '연료' ? 2 : c.count)]) {
+      assert.throws(() => configureDesertDeck(invalid, n));
+    }
+    const custom = configureDesertDeck(base.map(c => c.name === '호루스눈' ? 6 : c.name === '연료' ? 3 : 0), n);
+    const s = startDesert(players(1), n, custom);
+    assert.equal(s.seats.filter(p => p.bot).length, n - 1);
+    for (let round = 1; round <= 3; round++) {
+      assert.equal(s.pile.length, 9);
+      assert.equal(s.pile.filter(c => c === '호루스눈').length, 6);
+      assert.equal(s.pile.filter(c => c === '연료').length, 3);
+      while (s.phase === 'turn') {
+        if (!playDesertBot(s)) act(s);
+      }
+      if (round < 3) desertAction(s, '0', {deal:s.deal,step:s.step,type:'next'});
+    }
+    assert.equal(s.phase, 'finished');
+  }
 });

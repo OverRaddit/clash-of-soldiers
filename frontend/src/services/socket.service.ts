@@ -175,6 +175,10 @@ class SocketService {
     this.socket?.emit('hidden_action', { roomId, playerId, action });
   }
 
+  setDesertDeck(roomId: string, playerId: string, counts: number[]): void {
+    this.socket?.emit('set_desert_deck', { roomId, playerId, counts });
+  }
+
   setBurgerDeck(roomId: string, playerId: string, counts: number[]): void {
     this.socket?.emit('set_burger_deck', { roomId, playerId, counts });
   }

@@ -322,6 +322,43 @@ async function campaignSetupScenario(missionId) {
   console.log(`PASS campaign ${missionId}: host selection, 3-player setup choices, public/private HTTP/socket views, reconnect, lobby`);
 }
 
+async function desertDeckScenario() {
+  const { clients, roomId } = await createGame('desert', 3);
+  const [host, guest] = clients;
+  const counts = host.room.desertDeck.map(c => c.name === '연료' ? 3 : 0);
+  const set = client => ({roomId, playerId: client.playerId, counts});
+  await request(guest, 'set_desert_deck', set(guest), 'table_error');
+  await request(host, 'set_desert_deck', {...set(host), counts: []}, 'table_error');
+  assert.equal(host.room.players[1].isReady, true);
+  await broadcast(clients, host, 'set_desert_deck', set(host), 'room_updated');
+  for (const client of clients) {
+    assert.deepEqual(client.room.desertDeck.map(c => c.count), counts);
+    assert.ok(client.room.players.slice(1).every(p => !p.isReady));
+  }
+  for (const client of clients.slice(1))
+    await broadcast(clients, client, 'toggle_ready', {roomId, playerId:client.playerId}, 'room_updated');
+  await broadcast(clients, host, 'start_game', {roomId, hostId:host.playerId}, 'game_started');
+  await request(host, 'set_desert_deck', set(host), 'table_error');
+  for (let round=1; round<=3; round++) {
+    for (let left=3; left>0; left--) {
+      assert.ok(clients.every(c => c.view.remaining === left && c.view.round === round));
+      const {deal,step,turn}=host.view;
+      const actor=clients[turn];
+      await broadcast(clients,actor,'table_action',{roomId,playerId:actor.playerId,action:{deal,step,type:'draw'}},
+        ['table_updated','game_ended']);
+    }
+    assert.equal(host.view.end,'오아시스 도착');
+    if (round<3) {
+      const {deal,step}=host.view;
+      await broadcast(clients,host,'table_action',{roomId,playerId:host.playerId,action:{deal,step,type:'next'}},'table_updated');
+    }
+  }
+  await broadcast(clients,host,'return_to_room',{roomId,playerId:host.playerId},'room_updated');
+  assert.deepEqual(guest.room.desertDeck.map(c=>c.count),counts);
+  await cleanRoom(clients, roomId);
+  console.log('PASS desert deck permissions, readiness, three rounds and rematch');
+}
+
 async function tableScenario(gameType, count, capacity = count) {
   const { clients, roomId } = await createGame(gameType, count, capacity);
   const host = clients[0];
@@ -333,15 +370,19 @@ async function tableScenario(gameType, count, capacity = count) {
   assert.ok(!publicState?.hand?.length && !publicState?.pile);
   for (let n = 0; host.view.phase !== 'finished'; n++) {
     assert.ok(n < 400);
-    const { deal, step, phase, seats } = host.view;
+    const { deal, step, phase, seats, turn } = host.view;
     clients.forEach(({ view }, index) => {
       assert.equal(view.me, index);
       assert.ok(view.seats.every(p => !p.hand && p.choice === undefined));
       assert.equal(view.pile, undefined);
     });
     const next = phase === 'review';
-    const actor = next ? host : clients[seats.findIndex(p => !p.ready)];
-    const type = next ? 'next' : 'play';
+    if (!next && gameType === 'desert' && seats[turn].bot) {
+      await Promise.all(clients.map(c => waitFor(c.socket, ['table_updated', 'game_ended'])));
+      continue;
+    }
+    const actor = next ? host : clients[gameType === 'burger' ? seats.findIndex(p => !p.ready) : turn];
+    const type = next ? 'next' : gameType === 'burger' ? 'play' : 'exit';
     await broadcast(clients, actor, 'table_action', {
       roomId, playerId: actor.playerId, action: { deal, step, type, value: 0 },
     }, ['table_updated', 'game_ended']);
@@ -362,10 +403,13 @@ async function tableScenario(gameType, count, capacity = count) {
     baseUrl = `http://127.0.0.1:${app.getHttpServer().address().port}`;
     let scenarios=0;
     if (!process.env.CAMPAIGN_ONLY && !process.env.FELLOWSHIP_ONLY && !process.env.TRAINING_ONLY) {
+      await desertDeckScenario();
       await tableScenario('burger', 4);
+      await tableScenario('desert', 6);
       await tableScenario('burger', 1, 2);
       await tableScenario('burger', 2, 4);
-      scenarios += 3;
+      await tableScenario('desert', 1, 3);
+      scenarios += 6;
       if (process.env.TABLE_ONLY) return;
     }
     if(process.env.FELLOWSHIP_ONLY) {
