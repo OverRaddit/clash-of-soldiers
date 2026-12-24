@@ -1,7 +1,8 @@
+import { serverUrl } from './serverUrl';
 import axios from 'axios';
 import { GameRoom } from '../types/game.types';
 
-const API_BASE_URL = process.env.REACT_APP_API_URL || 'http://localhost:3001';
+const API_BASE_URL = serverUrl();
 
 const api = axios.create({
   baseURL: API_BASE_URL,
@@ -21,12 +22,13 @@ export interface ApiResponse<T> {
 
 class ApiService {
   // 방 생성
-  async createRoom(roomName: string, hostId: string, maxPlayers: number = 2, gameType: string = 'toy-battle'): Promise<ApiResponse<GameRoom>> {
+  async createRoom(roomName: string, hostId: string, maxPlayers: number = 2, gameType: string = 'toy-battle', desertFillAI?: boolean): Promise<ApiResponse<GameRoom>> {
     const response = await api.post('/game-rooms', {
       roomName,
       hostId,
       maxPlayers,
       gameType,
+      desertFillAI,
     });
     return response.data;
   }

@@ -23,6 +23,7 @@ interface WaitingRoomProps {
   onFellowshipChapterChange?: (chapter: number) => void;
   onHideOptionsChange?: (options: HideOptions) => void;
   onHiddenOptionsChange?: (options: HiddenOptions) => void;
+  onDesertFillChange?: (fill: boolean) => void;
   onDesertDeckChange?: (counts: number[]) => void;
   onBurgerDeckChange?: (counts: number[]) => void;
 }
@@ -43,6 +44,7 @@ const WaitingRoom: React.FC<WaitingRoomProps> = ({
   onFellowshipChapterChange,
   onHideOptionsChange,
   onHiddenOptionsChange,
+  onDesertFillChange,
   onDesertDeckChange,
   onBurgerDeckChange,
 }) => {
@@ -50,11 +52,15 @@ const WaitingRoom: React.FC<WaitingRoomProps> = ({
   const isHost = currentPlayer?.isHost || false;
   const isReady = currentPlayer?.isReady || false;
   const selectedMission = missions.find((mission) => mission.id === missionId);
-  const fillWithAI = room.gameType === 'burger' || room.gameType === 'desert';
-  const minPlayers = fillWithAI ? 1 : room.gameType === 'fellowship' ? 1 : room.gameType === 'no-touch-kraken' || room.gameType === 'colosseum' ? 3 : room.gameType === 'multipitch' ? 4 : room.gameType === 'gacha' || room.gameType === 'paprika' || room.gameType === 'hide-and-seek' || room.gameType === 'hidden-animals' ? 3 : selectedMission?.minPlayers ?? 2;
+  const fillWithAI = room.gameType === 'burger' || (room.gameType === 'desert' && room.desertFillAI);
+  const minPlayers = fillWithAI ? 1 : room.gameType === 'desert' ? 3 : room.gameType === 'fellowship' ? 1 : room.gameType === 'no-touch-kraken' || room.gameType === 'colosseum' ? 3 : room.gameType === 'multipitch' ? 4 : room.gameType === 'gacha' || room.gameType === 'paprika' || room.gameType === 'hide-and-seek' || room.gameType === 'hidden-animals' ? 3 : selectedMission?.minPlayers ?? 2;
   const maxPlayers = room.gameType === 'bomb-busters' ? selectedMission?.maxPlayers ?? room.maxPlayers : room.maxPlayers;
   const everyoneReady = room.players.every((player) => player.isReady || player.isHost);
-  const [deckDraft, setDeckDraft] = useState<number[]>();
+  const [draft, setDraft] = useState<{ base: string; counts: number[] }>();
+  const deckBase = room.gameType === 'desert' ? JSON.stringify(room.desertDeck) : '';
+  const deckDraft = draft?.base === deckBase ? draft.counts : undefined;
+  React.useEffect(() => { setDraft(undefined); }, [deckBase]);
+  const setDeckDraft = (counts?: number[]) => setDraft(counts ? { base: deckBase, counts } : undefined);
   const deck = room.gameType === 'burger' ? room.burgerDeck : room.gameType === 'desert' ? room.desertDeck : undefined;
   const deckDirty = isHost && !!deckDraft && !!deck?.some((entry, i) => entry.count !== deckDraft[i]);
   const cannotStart = deckDirty || room.players.length < minPlayers || room.players.length > maxPlayers
@@ -90,6 +96,23 @@ const WaitingRoom: React.FC<WaitingRoomProps> = ({
         </div>
       )}
 
+      {room.gameType === 'desert' && (
+        <section className="crux-panel crux-stack" aria-label="원정 참가 방식">
+          <div className="crux-row">
+            <strong>{fillWithAI ? '빈자리 AI 참여' : '사람끼리 플레이'} · 사람 {room.players.length}명{aiLabel}</strong>
+            {isHost && onDesertFillChange && (
+              <button type="button" className="crux-btn crux-btn--secondary crux-btn--sm"
+                disabled={deckDirty} onClick={() => onDesertFillChange(!fillWithAI)}>
+                {fillWithAI ? '사람끼리 플레이로 변경' : '빈자리에 AI 추가'}
+              </button>
+            )}
+          </div>
+          <p className="crux-help" style={{margin:0}}>
+            친구는 같은 로비의 열린 루트에서 이 방의 ‘방 참가’를 누르세요.{' '}
+            {fillWithAI ? '시작할 때 빈자리만 AI가 맡아요.' : '3명부터 모인 사람만으로 시작해요. 인원에 따라 기본 덱이 바뀌면 다시 준비해 주세요. 직접 적용한 수량은 유지돼요.'}
+          </p>
+        </section>
+      )}
       {/* 같은 로프에 */}
       <section className="crux-panel crux-stack" aria-labelledby="crux-climbers-title">
         <div className="crux-section-head">
@@ -116,7 +139,7 @@ const WaitingRoom: React.FC<WaitingRoomProps> = ({
               );
             })}
             {Array.from({ length: emptySeats }, (_, i) => (
-              <li key={`empty-${i}`} className="crux-climber crux-climber--empty"><span className="crux-climber__avatar">+</span>{fillWithAI ? '빈 자리 · AI 예정' : '빈 자리'}</li>
+              <li key={`empty-${i}`} className="crux-climber crux-climber--empty"><span className="crux-climber__avatar">+</span>{fillWithAI ? '빈 자리 · AI 예정' : room.gameType === 'desert' ? '참가 가능' : '빈 자리'}</li>
             ))}
           </ul>
         </div>
@@ -200,7 +223,7 @@ const WaitingRoom: React.FC<WaitingRoomProps> = ({
           )}
 
           {room.gameType === 'desert' && room.desertDeck && onDesertDeckChange && (
-            <DesertDeckPanel deck={room.desertDeck} seats={room.maxPlayers} isHost={isHost}
+            <DesertDeckPanel deck={room.desertDeck} seats={room.desertSeats ?? room.maxPlayers} isHost={isHost}
               draft={deckDirty ? deckDraft : undefined} onChange={setDeckDraft} onApply={onDesertDeckChange} />
           )}
 
@@ -299,7 +322,7 @@ const WaitingRoom: React.FC<WaitingRoomProps> = ({
         {!isHost && <p className="crux-help" style={{ margin: 0 }}>{isReady ? '준비 완료. 벨레이가 시작하길 기다려요.' : '준비 완료를 눌러 로프에 묶이세요.'}</p>}
         <button type="button" onClick={onLeaveRoom} className="crux-btn crux-btn--secondary">로프 풀기</button>
         {isHost ? (
-          <button type="button" onClick={onStartGame} disabled={cannotStart} className="crux-btn crux-btn--primary crux-btn--lg">{room.gameType === 'burger' ? '영업 시작' + aiLabel : room.gameType === 'desert' ? '원정 시작' + aiLabel : '등반 시작'}</button>
+          <button type="button" onClick={onStartGame} disabled={cannotStart} className="crux-btn crux-btn--primary crux-btn--lg">{room.gameType === 'burger' ? '영업 시작' + aiLabel : room.gameType === 'desert' ? '원정 시작 · 사람 ' + room.players.length + '명' + aiLabel : '등반 시작'}</button>
         ) : (
           <button type="button" onClick={onToggleReady} className={`crux-btn crux-btn--lg ${isReady ? 'crux-btn--secondary' : 'crux-btn--primary'}`}>{isReady ? '준비 취소' : '준비 완료'}</button>
         )}

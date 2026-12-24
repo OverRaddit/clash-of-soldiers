@@ -1,4 +1,4 @@
-import { IsString, IsNotEmpty, IsOptional, IsInt, Min, Max, IsIn } from 'class-validator';
+import { IsBoolean, IsString, IsNotEmpty, IsOptional, IsInt, Min, Max, IsIn } from 'class-validator';
 
 export class CreateRoomDto {
   @IsString()
@@ -8,6 +8,10 @@ export class CreateRoomDto {
   @IsString()
   @IsNotEmpty()
   hostId: string;
+
+  @IsOptional()
+  @IsBoolean()
+  desertFillAI?: boolean;
 
   @IsOptional()
   @IsInt()

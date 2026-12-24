@@ -63,6 +63,7 @@ export class GameRoomService implements OnModuleDestroy {
       gameType
     );
     
+    if (gameType === 'desert') room.desertFillAI = createRoomDto.desertFillAI === true;
     // 호스트를 방에 추가
     room.addPlayer({
       id: createRoomDto.hostId,
@@ -210,12 +211,25 @@ export class GameRoomService implements OnModuleDestroy {
     return room;
   }
 
+  setDesertFillAI(roomId: string, playerId: string, fill: boolean): GameRoom {
+    const room = this.rooms.get(roomId);
+    if (!room || room.gameType !== 'desert') throw Error('사막 방을 찾을 수 없습니다.');
+    if (room.hostId !== playerId || room.status !== 'waiting') throw Error('대기실에서 방장만 AI 참여를 바꿀 수 있습니다.');
+    if (typeof fill !== 'boolean') throw Error('AI 참여 여부를 선택해 주세요.');
+    if (room.desertFillAI !== fill) {
+      room.desertFillAI = fill;
+      room.refreshDesertDeck();
+      for (const player of room.players) if (!player.isHost) player.isReady = false;
+    }
+    return room;
+  }
+
   setDesertDeck(roomId: string, playerId: string, counts: number[]): GameRoom {
     const room = this.rooms.get(roomId);
     if (!room || room.gameType !== 'desert') throw Error('사막 방을 찾을 수 없습니다.');
     if (room.hostId !== playerId) throw Error('방장만 덱을 바꿀 수 있습니다.');
     if (room.status !== 'waiting') throw Error('대기실에서만 덱을 바꿀 수 있습니다.');
-    const deck = configureDesertDeck(counts, room.maxPlayers);
+    const deck = configureDesertDeck(counts, room.desertSeats);
     if (deck.some((entry, i) => entry.count !== room.desertDeck[i].count)) {
       room.desertDeck = deck;
       for (const player of room.players) if (!player.isHost) player.isReady = false;
@@ -280,7 +294,7 @@ export class GameRoomService implements OnModuleDestroy {
       throw new Error('대기 중인 방에서만 게임을 시작할 수 있습니다.');
     }
 
-    const minPlayers = room.gameType === 'burger' || room.gameType === 'desert' ? 1 : room.gameType === 'fellowship' ? 1 : room.gameType === 'no-touch-kraken' ? 3 : room.gameType === 'colosseum' ? COLOSSEUM_MIN_PLAYERS : room.gameType === 'multipitch' ? 4 : 2;
+    const minPlayers = room.gameType === 'desert' ? (room.desertFillAI ? 1 : 3) : room.gameType === 'burger' ? 1 : room.gameType === 'fellowship' ? 1 : room.gameType === 'no-touch-kraken' ? 3 : room.gameType === 'colosseum' ? COLOSSEUM_MIN_PLAYERS : room.gameType === 'multipitch' ? 4 : 2;
     if (room.players.length < minPlayers) {
       throw new Error(`최소 ${minPlayers}명의 플레이어가 필요합니다.`);
     }
@@ -332,7 +346,7 @@ export class GameRoomService implements OnModuleDestroy {
         room.players.map(player => player.name),
       );
     } else if (room.gameType === 'desert') {
-      room.gameState = startDesert(room.players, room.maxPlayers, room.desertDeck);
+      room.gameState = startDesert(room.players, room.desertSeats, room.desertDeck);
     } else if (room.gameType === 'burger') {
       room.gameState = startBurger(room.players, room.maxPlayers, room.burgerDeck);
     } else if (room.gameType === 'hidden-animals') {

@@ -460,3 +460,20 @@ test('custom desert decks validate counts and keep all three rounds and AI seats
     assert.equal(s.phase, 'finished');
   }
 });
+
+test('desert rulebook multiplicities for all 13 relics and six event types', () => {
+  const distributions = [
+    [4,4,4,4,4,4,4,4,4,4,0,0,0],
+    [5,5,5,5,4,4,4,4,4,4,4,0,0],
+    [5,5,5,5,5,5,5,5,4,4,4,4,0],
+    [5,5,5,5,5,5,5,5,5,5,5,5,5],
+  ];
+  const cards = ['스카라베','태양원반','앙크열쇠','금목걸이','고양이상','자칼가면','항아리',
+    '이중왕관','파피루스','청동홀','연꽃반지','봉인석판','호루스눈',
+    '연료','식수고갈','화재','망원경','비상 배낭','투탕카멘의 계약'];
+  for (let n = 3; n <= 6; n++) {
+    const s = startDesert(players(n));
+    assert.deepEqual(cards.map(name => s.pile.filter(c => c === name).length),
+      [...distributions[n-3], n < 5 ? 4 : 3, 4, 6, 4, 3, 2]);
+  }
+});

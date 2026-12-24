@@ -23,8 +23,8 @@ const GAME_TYPE_CONFIG: Record<GameType, { label: string; minPlayers: number; ma
   gacha: { label: '가챠', minPlayers: 3, maxPlayers: 6, hold: 'lime', meta: '3–6인 · 수집·교환', description: ' — 사장님이 진열한 캐릭터 카드를 코인으로 뽑고 손님끼리 바꾸며 숨긴 최애·차애를 모으는 수집 게임.' },
   paprika: { label: '파프리카 대축제', minPlayers: 3, maxPlayers: 6, hold: 'red', meta: '3–6인 · 블러핑 준협력', description: ' — 육각 농장에 씨앗과 도둑을 뒷면으로 심고, 파프리카 25개를 함께 모을지 친구의 등을 칠지 고르는 눈치 게임.' },
   'hide-and-seek': { label: '동물들의 숨바꼭질', minPlayers: 3, maxPlayers: 6, hold: 'orange', meta: '3–6인 · 추리 블러핑', description: ' — 은신처 7곳을 몰래 엿보고 진짜 또는 가짜 동물 단서를 남겨, 누가 어디 숨었는지 가장 많이 맞히는 추리 게임.' },
-  desert: { label: '사막의 저주', minPlayers: 3, maxPlayers: 6, hold: 'yellow', meta: '혼자 가능 · 3–6석 · 운 시험', description: ' — 빈자리는 AI가 맡아요. 투탕카멘의 계약을 조심하세요. 유물을 더 모을까요, 지금 철수할까요?' },
   burger: { label: '햄버거 쌓기', minPlayers: 2, maxPlayers: 4, hold: 'red', meta: '혼자 가능 · 2–4석 · 협력 트릭테이킹', description: ' — 빈자리는 AI가 맡아요. 힌트를 주고 동시에 재료를 내서 주문서대로 버거를 쌓아요.' },
+  desert: { label: '사막의 저주', minPlayers: 3, maxPlayers: 6, hold: 'yellow', meta: '3~6인 멀티플레이 · AI 선택', description: ' — 사람끼리 3~6명이 함께 플레이해요. 혼자 또는 둘이서도 AI와 시작할 수 있어요.' },
   'hidden-animals': { label: '숨은 동물 찾기', minPlayers: 3, maxPlayers: 6, hold: 'green', meta: '3–6인 · 연역 추리 블러핑', description: ' — 은신처를 몰래 엿보고 눈 토큰이 놓인 곳에 진짜 또는 가짜 단서를 남기는 추리 게임. 난이도(Lv.0~4)에 따라 앵무새·오소리·원숭이·뱀 같은 특수 동물이 섞입니다.' },
 };
 
@@ -38,6 +38,7 @@ const GameLobby: React.FC<GameLobbyProps> = ({
   const [creating, setCreating] = useState(false);
   const [newRoomName, setNewRoomName] = useState('');
   const [selectedGameType, setSelectedGameType] = useState<GameType>('toy-battle');
+  const [desertFillAI, setDesertFillAI] = useState(false);
   const [maxPlayers, setMaxPlayers] = useState(2);
   const [error, setError] = useState<string | null>(null);
 
@@ -45,7 +46,7 @@ const GameLobby: React.FC<GameLobbyProps> = ({
   const handleGameTypeChange = (gameType: GameType) => {
     setSelectedGameType(gameType);
     const config = GAME_TYPE_CONFIG[gameType];
-    setMaxPlayers(gameType === 'toy-battle' ? 2 : config.minPlayers);
+    setMaxPlayers(gameType === 'desert' ? 6 : gameType === 'toy-battle' ? 2 : config.minPlayers);
   };
 
   const loadRooms = async () => {
@@ -77,7 +78,8 @@ const GameLobby: React.FC<GameLobbyProps> = ({
         newRoomName.trim(),
         playerId,
         maxPlayers,
-        selectedGameType
+        selectedGameType,
+        selectedGameType === 'desert' ? desertFillAI : undefined
       );
       if (response.success && response.data) {
         if (response.sessionToken) {
@@ -138,7 +140,7 @@ const GameLobby: React.FC<GameLobbyProps> = ({
   }, [onJoinRoom]);
 
   const config = GAME_TYPE_CONFIG[selectedGameType];
-  const fillWithAI = selectedGameType === 'burger' || selectedGameType === 'desert';
+  const fillWithAI = selectedGameType === 'burger' || (selectedGameType === 'desert' && desertFillAI);
   const statusBadge = (room: GameRoom) => {
     if (room.players.length >= room.maxPlayers) return <span className="crux-badge crux-badge--red">✕ 마감</span>;
     if (room.status === 'playing') return <span className="crux-badge crux-badge--yellow">▲ 등반 중</span>;
@@ -194,6 +196,15 @@ const GameLobby: React.FC<GameLobbyProps> = ({
             <span><strong>{config.label}</strong>{config.description}</span>
           </div>
 
+          {selectedGameType === 'desert' && (
+            <div className="crux-row" role="group" aria-label="사막 참가 방식">
+              {[false, true].map(fill => (
+                <button key={String(fill)} type="button" aria-pressed={desertFillAI === fill}
+                  className={'crux-btn crux-btn--sm ' + (desertFillAI === fill ? 'crux-btn--primary' : 'crux-btn--secondary')}
+                  onClick={() => setDesertFillAI(fill)}>{fill ? '빈자리에 AI 추가' : '사람끼리 3~6인'}</button>
+              ))}
+            </div>
+          )}
           <div className="crux-lobby__form">
             <label className="crux-field" style={{ flex: '2 1 200px' }}>
               <span className="crux-label">루트 이름</span>
@@ -227,7 +238,7 @@ const GameLobby: React.FC<GameLobbyProps> = ({
           {error && <div className="crux-banner crux-banner--error" role="alert">✕ {error}</div>}
 
           <div className="crux-lobby__actions">
-            <span className="crux-help">{fillWithAI ? `혼자 시작하면 AI ${maxPlayers - 1}명이 함께해요.` : '방을 만들면 바로 벨레이 스테이션으로 이동해요.'}</span>
+            <span className="crux-help">{fillWithAI ? `혼자 시작하면 AI ${maxPlayers - 1}명이 함께해요.` : selectedGameType === 'desert' ? `사람 ${maxPlayers === 3 ? '3' : '3~' + maxPlayers}명이 모이면 시작해요. 친구는 열린 루트에서 방에 참가하면 됩니다.` : '방을 만들면 바로 벨레이 스테이션으로 이동해요.'}</span>
             <button onClick={createRoom} disabled={creating} className="crux-btn crux-btn--primary crux-btn--lg">
               {creating ? '세팅 중…' : '루트 세팅'}
             </button>
@@ -261,6 +272,7 @@ const GameLobby: React.FC<GameLobbyProps> = ({
                   </div>
                   <div className="crux-route__meta">
                     <span className="crux-badge">{room.players.length}/{room.maxPlayers}인</span>
+                    {room.gameType === 'desert' && <span className="crux-badge">{room.desertFillAI ? '빈자리 AI' : '사람끼리'}</span>}
                     {statusBadge(room)}
                     <span className="crux-badge crux-badge--code">{room.id.slice(0, 12)}</span>
                   </div>
@@ -274,7 +286,7 @@ const GameLobby: React.FC<GameLobbyProps> = ({
                       disabled={full || room.status !== 'waiting'}
                       className={`crux-btn crux-btn--sm ${full || room.status !== 'waiting' ? 'crux-btn--secondary' : 'crux-btn--primary'}`}
                     >
-                      {full ? '마감' : room.status !== 'waiting' ? '등반 중' : '클립인'}
+                      {full ? '마감' : room.status !== 'waiting' ? '등반 중' : room.gameType === 'desert' ? '방 참가' : '클립인'}
                     </button>
                   </div>
                 </article>

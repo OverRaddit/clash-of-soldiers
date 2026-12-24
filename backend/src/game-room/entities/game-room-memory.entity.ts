@@ -35,6 +35,7 @@ export class GameRoom {
   hideOptions: HideOptions = { ...DEFAULT_HIDE_OPTIONS };
   /** 숨은 동물 찾기 난이도. 방장이 대기실에서 바꾼다. */
   hiddenOptions: HiddenOptions = { ...DEFAULT_HIDDEN_OPTIONS };
+  desertFillAI = false;
   desertDeck?: ReturnType<typeof defaultDesertDeck>;
   burgerDeck?: ReturnType<typeof defaultBurgerDeck>;
   nextBombCaptainId?: string;
@@ -49,8 +50,25 @@ export class GameRoom {
     this.createdAt = new Date();
     this.gameState = null;
     this.gameType = gameType;
-    if (gameType === 'desert') this.desertDeck = defaultDesertDeck(maxPlayers);
+    if (gameType === 'desert') this.desertDeck = defaultDesertDeck(this.desertSeats);
     if (gameType === 'burger') this.burgerDeck = defaultBurgerDeck();
+  }
+
+  get desertSeats(): number {
+    return this.desertFillAI ? this.maxPlayers : Math.max(3, this.players.length);
+  }
+
+  refreshDesertDeck(): void {
+    if (this.gameType !== 'desert') return;
+    // Standard decks follow the actual expedition size. Preserve a host's explicit custom counts.
+    const previous = this.desertDeck;
+    const custom = previous.some(c => c.count !== c.standard);
+    const next = defaultDesertDeck(this.desertSeats);
+    if (custom) next.forEach((c, i) => { c.count = previous[i].count; });
+    if (next.some((c, i) => c.count !== previous[i].count)) {
+      for (const player of this.players) if (!player.isHost) player.isReady = false;
+    }
+    this.desertDeck = next;
   }
 
   addPlayer(player: Player): void {
@@ -58,10 +76,12 @@ export class GameRoom {
       throw new Error('방이 가득 찼습니다.');
     }
     this.players.push(player);
+    this.refreshDesertDeck();
   }
 
   removePlayer(playerId: string): void {
     this.players = this.players.filter(player => player.id !== playerId);
+    this.refreshDesertDeck();
   }
 
   startGame(): void {
@@ -84,7 +104,7 @@ export class GameRoom {
       // Cooperative card games contain private hands and must use the player-view serializer.
       gameState: hasPrivateState(this.gameType) ? null : this.gameState,
       gameType: this.gameType,
-      ...(this.gameType === 'desert' ? { desertDeck: this.desertDeck } : {}),
+      ...(this.gameType === 'desert' ? { desertDeck: this.desertDeck, desertFillAI: this.desertFillAI, desertSeats: this.desertSeats } : {}),
       ...(this.gameType === 'burger' ? { burgerDeck: this.burgerDeck } : {}),
       ...(this.gameType === 'bomb-busters' ? { selectedMissionId: this.selectedMissionId } : {}),
       ...(this.gameType === 'fellowship' ? { selectedFellowshipChapter: this.selectedFellowshipChapter } : {}),

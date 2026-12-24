@@ -1,3 +1,4 @@
+import { serverUrl } from './serverUrl';
 import { io, Socket } from 'socket.io-client';
 import { BombBustersAction } from '../types/bomb-busters.types';
 import { FellowshipAction } from '../types/fellowship.types';
@@ -15,8 +16,7 @@ class SocketService {
 
   connect(): Socket {
     if (!this.socket) {
-      const serverUrl = process.env.REACT_APP_API_URL || 'http://localhost:3001';
-      this.socket = io(`${serverUrl}/game`, {
+      this.socket = io(`${serverUrl()}/game`, {
         withCredentials: true,
       });
       this.socket.on('join_room_success', (data: { room: { id: string }; playerId: string; sessionToken?: string }) => {
@@ -173,6 +173,10 @@ class SocketService {
 
   hiddenAction(roomId: string, playerId: string, action: HiddenAction): void {
     this.socket?.emit('hidden_action', { roomId, playerId, action });
+  }
+
+  setDesertFillAI(roomId: string, playerId: string, fill: boolean): void {
+    this.socket?.emit('set_desert_fill_ai', { roomId, playerId, fill });
   }
 
   setDesertDeck(roomId: string, playerId: string, counts: number[]): void {

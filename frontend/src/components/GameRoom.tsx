@@ -541,6 +541,7 @@ const GameRoom: React.FC<GameRoomProps> = ({
         missions={room.bombMissions}
         onFellowshipChapterChange={chapter => socketService.selectFellowshipChapter(room.id, playerId, chapter)}
         onHideOptionsChange={options => socketService.setHideOptions(room.id, playerId, options)}
+        onDesertFillChange={fill => socketService.setDesertFillAI(room.id, playerId, fill)}
         onDesertDeckChange={counts => socketService.setDesertDeck(room.id, playerId, counts)}
         onBurgerDeckChange={counts => socketService.setBurgerDeck(room.id, playerId, counts)}
         onHiddenOptionsChange={options => socketService.setHiddenOptions(room.id, playerId, options)}

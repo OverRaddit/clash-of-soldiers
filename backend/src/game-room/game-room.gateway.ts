@@ -45,6 +45,7 @@ interface DisconnectedClient {
 @WebSocketGateway({
   cors: {
     origin: [
+      ...(process.env.FRONTEND_ORIGIN ? [process.env.FRONTEND_ORIGIN] : []),
       'http://localhost:3000',
       /^http:\/\/localhost:\d+$/,
       'https://clash-of-soldiers.vercel.app',
@@ -259,6 +260,20 @@ export class GameRoomGateway implements OnGatewayConnection, OnGatewayDisconnect
       this.emitRoomUpdate(room, 'mission_changed', '미션이 변경되었습니다. 규칙을 확인하고 준비해 주세요.');
     } catch (error) {
       client.emit('bomb_busters_error', { message: error.message });
+    }
+  }
+
+  @SubscribeMessage('set_desert_fill_ai')
+  handleSetDesertFillAI(
+    @ConnectedSocket() client: Socket,
+    @MessageBody() data: { roomId: string; playerId: string; fill: boolean },
+  ) {
+    try {
+      this.requireMember(client, data?.roomId, data?.playerId, 'desert');
+      const room = this.gameRoomService.setDesertFillAI(data.roomId, data.playerId, data.fill);
+      this.emitRoomUpdate(room, 'desert_mode_changed', '참가 방식이 바뀌었습니다. 다시 준비해 주세요.');
+    } catch (error) {
+      client.emit('table_error', { message: error.message });
     }
   }
 

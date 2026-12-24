@@ -103,10 +103,10 @@ async function broadcast(clients, sender, event, payload, expected) {
   return responses;
 }
 
-async function createGame(gameType, playerCount, capacity = playerCount) {
+async function createGame(gameType, playerCount, capacity = playerCount, desertFillAI) {
   const clients = await Promise.all(Array.from({ length: playerCount }, () => connect()));
   const created = await json('/game-rooms', 'POST', {
-    roomName: `Socket E2E ${gameType} ${playerCount}`, hostId: clients[0].playerId, maxPlayers: capacity, gameType,
+    roomName: `Socket E2E ${gameType} ${playerCount}`, hostId: clients[0].playerId, maxPlayers: capacity, gameType, desertFillAI,
   });
   assert.equal(created.status, 201);
   assert.equal(created.body.success, true);
@@ -322,6 +322,33 @@ async function campaignSetupScenario(missionId) {
   console.log(`PASS campaign ${missionId}: host selection, 3-player setup choices, public/private HTTP/socket views, reconnect, lobby`);
 }
 
+async function desertHumanScenario() {
+  for (let count = 2; count <= 6; count++) {
+    const { clients, roomId } = await createGame('desert', count, 6);
+    const [host, guest] = clients;
+    const start = {roomId, hostId:host.playerId};
+    assert.equal(host.room.desertFillAI, false);
+    if (count === 2) {
+      await request(host, 'start_game', start, 'start_game_error');
+      await request(guest, 'set_desert_fill_ai', {roomId,playerId:guest.playerId,fill:true}, 'table_error');
+      await broadcast(clients,host,'set_desert_fill_ai',{roomId,playerId:host.playerId,fill:true},'room_updated');
+      assert.equal(guest.room.desertSeats, 6);
+      assert.equal(guest.room.players[1].isReady, false);
+      await broadcast(clients,guest,'toggle_ready',{roomId,playerId:guest.playerId},'room_updated');
+    }
+    await broadcast(clients,host,'start_game',start,'game_started');
+    const n = count === 2 ? 6 : count;
+    for (const client of clients) {
+      assert.equal(client.view.seats.length, n);
+      assert.equal(client.view.seats.filter(p=>p.bot).length, n-count);
+      assert.equal(client.view.remaining, [63,71,78,87][n-3]);
+    }
+    await request(host, 'set_desert_fill_ai', {roomId,playerId:host.playerId,fill:true}, 'table_error');
+    await cleanRoom(clients,roomId);
+  }
+  console.log('PASS human-only 3–6 and optional AI with two humans');
+}
+
 async function desertDeckScenario() {
   const { clients, roomId } = await createGame('desert', 3);
   const [host, guest] = clients;
@@ -360,7 +387,7 @@ async function desertDeckScenario() {
 }
 
 async function tableScenario(gameType, count, capacity = count) {
-  const { clients, roomId } = await createGame(gameType, count, capacity);
+  const { clients, roomId } = await createGame(gameType, count, capacity, gameType === 'desert' && count < 3);
   const host = clients[0];
   await broadcast(clients, host, 'start_game', { roomId, hostId: host.playerId }, 'game_started');
   assert.equal(host.room.players.length, count);
@@ -403,13 +430,14 @@ async function tableScenario(gameType, count, capacity = count) {
     baseUrl = `http://127.0.0.1:${app.getHttpServer().address().port}`;
     let scenarios=0;
     if (!process.env.CAMPAIGN_ONLY && !process.env.FELLOWSHIP_ONLY && !process.env.TRAINING_ONLY) {
+      await desertHumanScenario();
       await desertDeckScenario();
       await tableScenario('burger', 4);
       await tableScenario('desert', 6);
       await tableScenario('burger', 1, 2);
       await tableScenario('burger', 2, 4);
       await tableScenario('desert', 1, 3);
-      scenarios += 6;
+      scenarios += 7;
       if (process.env.TABLE_ONLY) return;
     }
     if(process.env.FELLOWSHIP_ONLY) {

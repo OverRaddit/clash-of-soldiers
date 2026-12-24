@@ -20,6 +20,8 @@ export type DesertDeckEntry = { name: string; group: '유물' | '원정 이벤�
 export type BurgerDeckEntry = { item: string; rank: number; count: number; standard: number };
 
 export interface GameRoom {
+  desertSeats?: number;
+  desertFillAI?: boolean;
   desertDeck?: DesertDeckEntry[];
   burgerDeck?: BurgerDeckEntry[];
   id: string;
