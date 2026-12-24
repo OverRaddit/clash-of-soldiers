@@ -1,0 +1,12 @@
+<svg aria-hidden="true" class="" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
+<ellipse cx="32" cy="34" rx="29" ry="28" fill="#b9dfd5" stroke="#492319" stroke-width="2"/>
+<ellipse cx="32" cy="39" rx="21" ry="19" fill="#e8a371" stroke="#492319" stroke-width="2.3"/>
+<path d="M10 35Q6 18 31 17Q53 18 54 35Q43 33 40 25Q33 33 20 29L17 36Z" fill="#492319" stroke="#492319" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M16 24Q2 21 9 11Q12 6 21 9Q32 -5 43 9Q56 5 57 16Q57 23 48 25L47 30Q32 25 17 30Z" fill="#fffdf3" stroke="#492319" stroke-width="2.1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M25 13L27 19M39 13L37 19" fill="none" stroke="#dcc7a1" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<ellipse cx="24" cy="38" rx="2.3" ry="3.3" fill="#492319" stroke="#492319" stroke-width="0"/>
+<ellipse cx="40" cy="38" rx="2.3" ry="3.3" fill="#492319" stroke="#492319" stroke-width="0"/>
+<ellipse cx="17" cy="44" rx="4" ry="2.3" fill="#eb8062" stroke="#492319" stroke-width="0"/>
+<ellipse cx="47" cy="44" rx="4" ry="2.3" fill="#eb8062" stroke="#492319" stroke-width="0"/>
+<path d="M32 45Q24 40 19 49Q26 54 32 48Q39 54 45 49Q39 40 32 45" fill="#492319" stroke="#492319" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+</svg>

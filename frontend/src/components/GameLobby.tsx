@@ -23,6 +23,7 @@ const GAME_TYPE_CONFIG: Record<GameType, { label: string; minPlayers: number; ma
   gacha: { label: '가챠', minPlayers: 3, maxPlayers: 6, hold: 'lime', meta: '3–6인 · 수집·교환', description: ' — 사장님이 진열한 캐릭터 카드를 코인으로 뽑고 손님끼리 바꾸며 숨긴 최애·차애를 모으는 수집 게임.' },
   paprika: { label: '파프리카 대축제', minPlayers: 3, maxPlayers: 6, hold: 'red', meta: '3–6인 · 블러핑 준협력', description: ' — 육각 농장에 씨앗과 도둑을 뒷면으로 심고, 파프리카 25개를 함께 모을지 친구의 등을 칠지 고르는 눈치 게임.' },
   'hide-and-seek': { label: '동물들의 숨바꼭질', minPlayers: 3, maxPlayers: 6, hold: 'orange', meta: '3–6인 · 추리 블러핑', description: ' — 은신처 7곳을 몰래 엿보고 진짜 또는 가짜 동물 단서를 남겨, 누가 어디 숨었는지 가장 많이 맞히는 추리 게임.' },
+  burger: { label: '햄버거 쌓기', minPlayers: 2, maxPlayers: 4, hold: 'red', meta: '혼자 가능 · 2–4석 · 협력 트릭테이킹', description: ' — 빈자리는 AI가 맡아요. 힌트를 주고 동시에 재료를 내서 주문서대로 버거를 쌓아요.' },
   'hidden-animals': { label: '숨은 동물 찾기', minPlayers: 3, maxPlayers: 6, hold: 'green', meta: '3–6인 · 연역 추리 블러핑', description: ' — 은신처를 몰래 엿보고 눈 토큰이 놓인 곳에 진짜 또는 가짜 단서를 남기는 추리 게임. 난이도(Lv.0~4)에 따라 앵무새·오소리·원숭이·뱀 같은 특수 동물이 섞입니다.' },
 };
 
@@ -136,6 +137,7 @@ const GameLobby: React.FC<GameLobbyProps> = ({
   }, [onJoinRoom]);
 
   const config = GAME_TYPE_CONFIG[selectedGameType];
+  const fillWithAI = selectedGameType === 'burger';
   const statusBadge = (room: GameRoom) => {
     if (room.players.length >= room.maxPlayers) return <span className="crux-badge crux-badge--red">✕ 마감</span>;
     if (room.status === 'playing') return <span className="crux-badge crux-badge--yellow">▲ 등반 중</span>;
@@ -204,7 +206,7 @@ const GameLobby: React.FC<GameLobbyProps> = ({
               />
             </label>
             <label className="crux-field" style={{ flex: '1 1 120px' }}>
-              <span className="crux-label">최대 인원</span>
+              <span className="crux-label">{fillWithAI ? '전체 좌석 (AI 포함)' : '최대 인원'}</span>
               <select
                 value={maxPlayers}
                 onChange={(e) => setMaxPlayers(Number(e.target.value))}
@@ -224,7 +226,7 @@ const GameLobby: React.FC<GameLobbyProps> = ({
           {error && <div className="crux-banner crux-banner--error" role="alert">✕ {error}</div>}
 
           <div className="crux-lobby__actions">
-            <span className="crux-help">방을 만들면 바로 벨레이 스테이션으로 이동해요.</span>
+            <span className="crux-help">{fillWithAI ? `혼자 시작하면 AI ${maxPlayers - 1}명이 함께해요.` : '방을 만들면 바로 벨레이 스테이션으로 이동해요.'}</span>
             <button onClick={createRoom} disabled={creating} className="crux-btn crux-btn--primary crux-btn--lg">
               {creating ? '세팅 중…' : '루트 세팅'}
             </button>

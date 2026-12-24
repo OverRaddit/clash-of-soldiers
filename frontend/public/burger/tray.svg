@@ -1,0 +1,26 @@
+<svg aria-hidden="true" class="hero" viewBox="0 0 600 464" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<pattern id="checks" width="34" height="34" patternUnits="userSpaceOnUse" patternTransform="skewX(-12) scale(1 .58)">
+<rect width="34" height="34" fill="#fff3ce"/>
+<path d="M0 0H17V17H0ZM17 17H34V34H17Z" fill="#ffa386"/>
+</pattern>
+</defs>
+<ellipse cx="300" cy="368" rx="256" ry="36" fill="#468f7a" stroke="#492319" stroke-width="0"/>
+<path d="M42 342L85 283Q89 277 111 277H490Q505 277 514 288L558 345L555 364Q554 385 533 385H68Q45 385 43 365Z" fill="#af3020" stroke="#492319" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M43 340L86 281Q91 275 110 275H490Q504 275 515 288L558 342Q564 366 535 366H65Q34 365 43 340Z" fill="#f25c38" stroke="#492319" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M62 345L103 289H498L537 346Q540 352 529 352H71Q58 352 62 345Z" fill="url(#checks)" stroke="#492319" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<ellipse cx="300" cy="325" rx="184" ry="29" fill="#62331e48" stroke="#492319" stroke-width="0"/>
+<g transform="translate(95 189) scale(0.92)">
+<path d="M0 -22Q3 -3 16 0Q3 2 0 22Q-3 3 -16 0Q-3 -3 0 -22Z" fill="#ffdc4b" stroke="#492319" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+</g>
+<g transform="translate(124 153) scale(0.45)">
+<path d="M0 -22Q3 -3 16 0Q3 2 0 22Q-3 3 -16 0Q-3 -3 0 -22Z" fill="#ffdc4b" stroke="#492319" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+</g>
+<g transform="translate(497 220) scale(0.65)">
+<path d="M0 -22Q3 -3 16 0Q3 2 0 22Q-3 3 -16 0Q-3 -3 0 -22Z" fill="#ffdc4b" stroke="#492319" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+</g>
+<g transform="translate(470 148) scale(0.9)">
+<path d="M0 -22Q3 -3 16 0Q3 2 0 22Q-3 3 -16 0Q-3 -3 0 -22Z" fill="#ffdc4b" stroke="#492319" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+</g>
+<path d="M104 236l-13 -5M108 249l-18 4M495 260l14 -3" fill="none" stroke="#347061" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+</svg>

@@ -1,3 +1,4 @@
+import TableGame from './TableGame';
 import React, { useState, useEffect } from 'react';
 import { GameRoom as GameRoomType, GameState, PRIVATE_GAME_TYPES } from '../types/game.types';
 import { KrakenClientState } from '../types/kraken.types';
@@ -193,6 +194,10 @@ const GameRoom: React.FC<GameRoomProps> = ({
     };
 
     const handleGameEnded = (data: any) => {
+      if (data.room?.gameType === 'burger') {
+        if (data.room.id === initialRoom.id) setRoom(data.room);
+        return;
+      }
       if (data.room?.gameType === 'bomb-busters' || initialRoom.gameType === 'bomb-busters') {
         if (data.room) setRoom(data.room);
         setBombState(data.gameState);
@@ -462,6 +467,8 @@ const GameRoom: React.FC<GameRoomProps> = ({
     socketService.onHiddenError(handleKrakenError);
     socketService.onHideError(handleKrakenError);
     const activeSocket = socketService.getSocket();
+    activeSocket?.on('table_updated', handleSnapshot);
+    activeSocket?.on('table_error', handleKrakenError);
     activeSocket?.on('room_state', handleSnapshot);
     activeSocket?.on('join_room_success', handleSnapshot);
     activeSocket?.on('join_room_error', handleKrakenError);
@@ -503,6 +510,8 @@ const GameRoom: React.FC<GameRoomProps> = ({
         socket.off('hide_state_updated', handleHideStateUpdated);
         socket.off('hidden_state_updated', handleHiddenStateUpdated);
         socket.off('hidden_error', handleKrakenError);
+        socket.off('table_updated', handleSnapshot);
+        socket.off('table_error', handleKrakenError);
         socket.off('hide_error', handleKrakenError);
         socket.off('room_state', handleSnapshot);
         socket.off('join_room_success', handleSnapshot);
@@ -532,6 +541,7 @@ const GameRoom: React.FC<GameRoomProps> = ({
         missions={room.bombMissions}
         onFellowshipChapterChange={chapter => socketService.selectFellowshipChapter(room.id, playerId, chapter)}
         onHideOptionsChange={options => socketService.setHideOptions(room.id, playerId, options)}
+        onBurgerDeckChange={counts => socketService.setBurgerDeck(room.id, playerId, counts)}
         onHiddenOptionsChange={options => socketService.setHiddenOptions(room.id, playerId, options)}
       />
     );
@@ -627,6 +637,13 @@ const GameRoom: React.FC<GameRoomProps> = ({
     return <GachaGame room={room} playerId={playerId} state={gachaState}
       message={message} messageType={messageType} onLeaveRoom={handleLeaveRoom}
       onReturnToRoom={handleReturnToRoom} />;
+  }
+
+  if (room.gameType === 'burger') {
+    return room.gameState ? <TableGame game={room.gameType} state={room.gameState}
+      roomId={room.id} playerId={playerId} host={room.hostId === playerId}
+      error={messageType === 'error' ? message : ''} leave={handleLeaveRoom} reset={handleReturnToRoom} />
+      : <button onClick={() => socketService.getRoomState(room.id)}>게임 불러오기</button>;
   }
 
   if (room.gameType === 'paprika' && paprikaState) {

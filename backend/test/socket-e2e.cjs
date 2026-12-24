@@ -9,9 +9,9 @@ const { ValidationPipe } = require('@nestjs/common');
 const { io } = require('../../frontend/node_modules/socket.io-client');
 const { AppModule } = require('../dist/app.module');
 
-const errors = ['join_room_error', 'start_game_error', 'toggle_ready_error', 'leave_room_error',
+const errors = ['table_error', 'join_room_error', 'start_game_error', 'toggle_ready_error', 'leave_room_error',
   'get_room_state_error', 'bomb_busters_error', 'fellowship_error', 'kraken_error', 'connect_error'];
-const trackedEvents = ['join_room_success', 'room_updated', 'room_state', 'game_started', 'bomb_busters_state_updated', 'fellowship_state_updated', 'game_ended'];
+const trackedEvents = ['table_updated', 'join_room_success', 'room_updated', 'room_state', 'game_started', 'bomb_busters_state_updated', 'fellowship_state_updated', 'game_ended'];
 const connections = new Set();
 const privacyFailures = [];
 let baseUrl;
@@ -103,10 +103,10 @@ async function broadcast(clients, sender, event, payload, expected) {
   return responses;
 }
 
-async function createGame(gameType, playerCount) {
+async function createGame(gameType, playerCount, capacity = playerCount) {
   const clients = await Promise.all(Array.from({ length: playerCount }, () => connect()));
   const created = await json('/game-rooms', 'POST', {
-    roomName: `Socket E2E ${gameType} ${playerCount}`, hostId: clients[0].playerId, maxPlayers: playerCount, gameType,
+    roomName: `Socket E2E ${gameType} ${playerCount}`, hostId: clients[0].playerId, maxPlayers: capacity, gameType,
   });
   assert.equal(created.status, 201);
   assert.equal(created.body.success, true);
@@ -322,6 +322,38 @@ async function campaignSetupScenario(missionId) {
   console.log(`PASS campaign ${missionId}: host selection, 3-player setup choices, public/private HTTP/socket views, reconnect, lobby`);
 }
 
+async function tableScenario(gameType, count, capacity = count) {
+  const { clients, roomId } = await createGame(gameType, count, capacity);
+  const host = clients[0];
+  await broadcast(clients, host, 'start_game', { roomId, hostId: host.playerId }, 'game_started');
+  assert.equal(host.room.players.length, count);
+  assert.equal(host.view.seats.length, capacity);
+  assert.equal(host.view.seats.filter(p => p.bot).length, capacity - count);
+  const publicState = (await json('/game-rooms/' + roomId)).body.data.gameState;
+  assert.ok(!publicState?.hand?.length && !publicState?.pile);
+  for (let n = 0; host.view.phase !== 'finished'; n++) {
+    assert.ok(n < 400);
+    const { deal, step, phase, seats } = host.view;
+    clients.forEach(({ view }, index) => {
+      assert.equal(view.me, index);
+      assert.ok(view.seats.every(p => !p.hand && p.choice === undefined));
+      assert.equal(view.pile, undefined);
+    });
+    const next = phase === 'review';
+    const actor = next ? host : clients[seats.findIndex(p => !p.ready)];
+    const type = next ? 'next' : 'play';
+    await broadcast(clients, actor, 'table_action', {
+      roomId, playerId: actor.playerId, action: { deal, step, type, value: 0 },
+    }, ['table_updated', 'game_ended']);
+  }
+  assert.ok(clients.every(c => c.room.status === 'finished'));
+  await broadcast(clients, host, 'return_to_room', { roomId, playerId: host.playerId }, 'room_updated');
+  assert.ok(clients.every(c => c.room.status === 'waiting'));
+  assert.equal(host.room.players.length, count);
+  await cleanRoom(clients, roomId);
+  console.log('PASS', gameType, count, 'humans', capacity - count, 'bots');
+}
+
 (async () => {
   const app = await NestFactory.create(AppModule, { logger: false });
   app.useGlobalPipes(new ValidationPipe());
@@ -329,6 +361,13 @@ async function campaignSetupScenario(missionId) {
     await app.listen(0, '127.0.0.1');
     baseUrl = `http://127.0.0.1:${app.getHttpServer().address().port}`;
     let scenarios=0;
+    if (!process.env.CAMPAIGN_ONLY && !process.env.FELLOWSHIP_ONLY && !process.env.TRAINING_ONLY) {
+      await tableScenario('burger', 4);
+      await tableScenario('burger', 1, 2);
+      await tableScenario('burger', 2, 4);
+      scenarios += 3;
+      if (process.env.TABLE_ONLY) return;
+    }
     if(process.env.FELLOWSHIP_ONLY) {
       await fellowshipScenario(); scenarios++;
     } else if(!process.env.CAMPAIGN_ONLY) {

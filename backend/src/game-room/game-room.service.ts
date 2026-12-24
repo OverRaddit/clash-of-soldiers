@@ -1,3 +1,4 @@
+import { burgerView, configureDeck, startBurger } from './burger';
 import { Injectable, OnModuleDestroy } from '@nestjs/common';
 import { CreateRoomDto } from './dto/create-room.dto';
 import { JoinRoomDto } from './dto/join-room.dto';
@@ -39,12 +40,12 @@ export class GameRoomService implements OnModuleDestroy {
   createRoom(createRoomDto: CreateRoomDto): GameRoom {
     const roomId = this.generateRoomId();
     const gameType = (createRoomDto.gameType || 'toy-battle') as GameType;
-    if (!['toy-battle', 'no-touch-kraken', 'bomb-busters', 'fellowship', 'world-betting-cup', 'multipitch', 'three-pigs', 'gacha', 'paprika', 'hide-and-seek', 'colosseum', 'hidden-animals'].includes(gameType)) {
+    if (!['toy-battle', 'no-touch-kraken', 'bomb-busters', 'fellowship', 'world-betting-cup', 'multipitch', 'three-pigs', 'gacha', 'paprika', 'hide-and-seek', 'colosseum', 'hidden-animals', 'burger'].includes(gameType)) {
       throw new Error('지원하지 않는 게임입니다.');
     }
-    const defaultMaxPlayers = gameType === 'no-touch-kraken' || gameType === 'fellowship' || gameType === 'world-betting-cup' || gameType === 'multipitch' || gameType === 'three-pigs' || gameType === 'gacha' || gameType === 'paprika' || gameType === 'hide-and-seek' || gameType === 'colosseum' || gameType === 'hidden-animals' ? 4 : gameType === 'bomb-busters' ? 5 : 2;
+    const defaultMaxPlayers = gameType === 'burger' ? 4 : gameType === 'no-touch-kraken' || gameType === 'fellowship' || gameType === 'world-betting-cup' || gameType === 'multipitch' || gameType === 'three-pigs' || gameType === 'gacha' || gameType === 'paprika' || gameType === 'hide-and-seek' || gameType === 'colosseum' || gameType === 'hidden-animals' ? 4 : gameType === 'bomb-busters' ? 5 : 2;
     const maxPlayers = createRoomDto.maxPlayers ?? defaultMaxPlayers;
-    const playerLimit = gameType === 'fellowship' || gameType === 'multipitch' ? 4 : gameType === 'bomb-busters' ? 5 : gameType === 'toy-battle' ? 2
+    const playerLimit = gameType === 'burger' ? 4 : gameType === 'fellowship' || gameType === 'multipitch' ? 4 : gameType === 'bomb-busters' ? 5 : gameType === 'toy-battle' ? 2
       : gameType === 'world-betting-cup' ? WBC_MAX_PLAYERS : gameType === 'colosseum' ? COLOSSEUM_MAX_PLAYERS : gameType === 'three-pigs' ? PIGS_MAX_PLAYERS : gameType === 'gacha' ? GACHA_MAX_PLAYERS : gameType === 'paprika' ? PAPRIKA_MAX_PLAYERS
       : gameType === 'hide-and-seek' ? HIDE_MAX_PLAYERS : gameType === 'hidden-animals' ? HIDDEN_MAX_PLAYERS : 8;
     const minimumCapacity = gameType === 'fellowship' ? 1 : gameType === 'no-touch-kraken' ? 3 : gameType === 'colosseum' ? COLOSSEUM_MIN_PLAYERS : gameType === 'world-betting-cup' ? WBC_MIN_PLAYERS
@@ -208,6 +209,19 @@ export class GameRoomService implements OnModuleDestroy {
     return room;
   }
 
+  setBurgerDeck(roomId: string, playerId: string, counts: number[]): GameRoom {
+    const room = this.rooms.get(roomId);
+    if (!room || room.gameType !== 'burger') throw Error('햄버거 방을 찾을 수 없습니다.');
+    if (room.hostId !== playerId) throw Error('방장만 덱을 바꿀 수 있습니다.');
+    if (room.status !== 'waiting') throw Error('대기실에서만 덱을 바꿀 수 있습니다.');
+    const deck = configureDeck(counts, room.maxPlayers);
+    if (deck.some((entry, i) => entry.count !== room.burgerDeck[i].count)) {
+      room.burgerDeck = deck;
+      for (const player of room.players) if (!player.isHost) player.isReady = false;
+    }
+    return room;
+  }
+
   setHiddenOptions(roomId: string, playerId: string, options: Partial<HiddenOptions>): GameRoom {
     const room = this.rooms.get(roomId);
     if (!room || room.gameType !== 'hidden-animals') throw new Error('숨은 동물 찾기 방을 찾을 수 없습니다.');
@@ -252,7 +266,7 @@ export class GameRoomService implements OnModuleDestroy {
       throw new Error('대기 중인 방에서만 게임을 시작할 수 있습니다.');
     }
 
-    const minPlayers = room.gameType === 'fellowship' ? 1 : room.gameType === 'no-touch-kraken' ? 3 : room.gameType === 'colosseum' ? COLOSSEUM_MIN_PLAYERS : room.gameType === 'multipitch' ? 4 : 2;
+    const minPlayers = room.gameType === 'burger' ? 1 : room.gameType === 'fellowship' ? 1 : room.gameType === 'no-touch-kraken' ? 3 : room.gameType === 'colosseum' ? COLOSSEUM_MIN_PLAYERS : room.gameType === 'multipitch' ? 4 : 2;
     if (room.players.length < minPlayers) {
       throw new Error(`최소 ${minPlayers}명의 플레이어가 필요합니다.`);
     }
@@ -303,6 +317,8 @@ export class GameRoomService implements OnModuleDestroy {
         room.players.map(player => player.id),
         room.players.map(player => player.name),
       );
+    } else if (room.gameType === 'burger') {
+      room.gameState = startBurger(room.players, room.maxPlayers, room.burgerDeck);
     } else if (room.gameType === 'hidden-animals') {
       room.gameState = initializeHiddenGame(
         room.players.map(player => player.id),
@@ -428,6 +444,8 @@ export class GameRoomService implements OnModuleDestroy {
     } else if (room.gameType === 'hide-and-seek' && room.gameState) {
       const viewerId = room.players.some(player => player.id === playerId) ? playerId : undefined;
       result.gameState = getHidePlayerView(room.gameState, viewerId);
+    } else if (room.gameType === 'burger' && room.gameState) {
+      result.gameState = burgerView(room.gameState, playerId);
     } else if (room.gameType === 'hidden-animals' && room.gameState) {
       const viewerId = room.players.some(player => player.id === playerId) ? playerId : undefined;
       result.gameState = getHiddenPlayerView(room.gameState, viewerId);
