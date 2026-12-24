@@ -1,3 +1,4 @@
+import { startHwalbindang, hwalbindangView } from './hwalbindang';
 import { configureDesertDeck, desertView, startDesert } from './desert';
 import { burgerView, configureDeck, startBurger } from './burger';
 import { Injectable, OnModuleDestroy } from '@nestjs/common';
@@ -41,15 +42,15 @@ export class GameRoomService implements OnModuleDestroy {
   createRoom(createRoomDto: CreateRoomDto): GameRoom {
     const roomId = this.generateRoomId();
     const gameType = (createRoomDto.gameType || 'toy-battle') as GameType;
-    if (!['toy-battle', 'no-touch-kraken', 'bomb-busters', 'fellowship', 'world-betting-cup', 'multipitch', 'three-pigs', 'gacha', 'paprika', 'hide-and-seek', 'colosseum', 'hidden-animals', 'burger', 'desert'].includes(gameType)) {
+    if (!['toy-battle', 'no-touch-kraken', 'bomb-busters', 'fellowship', 'world-betting-cup', 'multipitch', 'three-pigs', 'gacha', 'paprika', 'hide-and-seek', 'colosseum', 'hidden-animals', 'burger', 'desert', 'hwalbindang'].includes(gameType)) {
       throw new Error('지원하지 않는 게임입니다.');
     }
-    const defaultMaxPlayers = gameType === 'burger' ? 4 : gameType === 'desert' ? 6 : gameType === 'no-touch-kraken' || gameType === 'fellowship' || gameType === 'world-betting-cup' || gameType === 'multipitch' || gameType === 'three-pigs' || gameType === 'gacha' || gameType === 'paprika' || gameType === 'hide-and-seek' || gameType === 'colosseum' || gameType === 'hidden-animals' ? 4 : gameType === 'bomb-busters' ? 5 : 2;
+    const defaultMaxPlayers = gameType === 'hwalbindang' ? 8 : gameType === 'burger' ? 4 : gameType === 'desert' ? 6 : gameType === 'no-touch-kraken' || gameType === 'fellowship' || gameType === 'world-betting-cup' || gameType === 'multipitch' || gameType === 'three-pigs' || gameType === 'gacha' || gameType === 'paprika' || gameType === 'hide-and-seek' || gameType === 'colosseum' || gameType === 'hidden-animals' ? 4 : gameType === 'bomb-busters' ? 5 : 2;
     const maxPlayers = createRoomDto.maxPlayers ?? defaultMaxPlayers;
     const playerLimit = gameType === 'burger' ? 4 : gameType === 'desert' ? 6 : gameType === 'fellowship' || gameType === 'multipitch' ? 4 : gameType === 'bomb-busters' ? 5 : gameType === 'toy-battle' ? 2
       : gameType === 'world-betting-cup' ? WBC_MAX_PLAYERS : gameType === 'colosseum' ? COLOSSEUM_MAX_PLAYERS : gameType === 'three-pigs' ? PIGS_MAX_PLAYERS : gameType === 'gacha' ? GACHA_MAX_PLAYERS : gameType === 'paprika' ? PAPRIKA_MAX_PLAYERS
       : gameType === 'hide-and-seek' ? HIDE_MAX_PLAYERS : gameType === 'hidden-animals' ? HIDDEN_MAX_PLAYERS : 8;
-    const minimumCapacity = gameType === 'desert' ? 3 : gameType === 'fellowship' ? 1 : gameType === 'no-touch-kraken' ? 3 : gameType === 'colosseum' ? COLOSSEUM_MIN_PLAYERS : gameType === 'world-betting-cup' ? WBC_MIN_PLAYERS
+    const minimumCapacity = gameType === 'hwalbindang' ? 4 : gameType === 'desert' ? 3 : gameType === 'fellowship' ? 1 : gameType === 'no-touch-kraken' ? 3 : gameType === 'colosseum' ? COLOSSEUM_MIN_PLAYERS : gameType === 'world-betting-cup' ? WBC_MIN_PLAYERS
       : gameType === 'multipitch' ? 4 : gameType === 'three-pigs' ? PIGS_MIN_PLAYERS : gameType === 'gacha' ? GACHA_MIN_PLAYERS : gameType === 'paprika' ? PAPRIKA_MIN_PLAYERS
       : gameType === 'hide-and-seek' ? HIDE_MIN_PLAYERS : gameType === 'hidden-animals' ? HIDDEN_MIN_PLAYERS : 2;
     if (!Number.isInteger(maxPlayers) || maxPlayers < minimumCapacity || maxPlayers > playerLimit) {
@@ -294,7 +295,7 @@ export class GameRoomService implements OnModuleDestroy {
       throw new Error('대기 중인 방에서만 게임을 시작할 수 있습니다.');
     }
 
-    const minPlayers = room.gameType === 'desert' ? (room.desertFillAI ? 1 : 3) : room.gameType === 'burger' ? 1 : room.gameType === 'fellowship' ? 1 : room.gameType === 'no-touch-kraken' ? 3 : room.gameType === 'colosseum' ? COLOSSEUM_MIN_PLAYERS : room.gameType === 'multipitch' ? 4 : 2;
+    const minPlayers = room.gameType === 'hwalbindang' ? 4 : room.gameType === 'desert' ? (room.desertFillAI ? 1 : 3) : room.gameType === 'burger' ? 1 : room.gameType === 'fellowship' ? 1 : room.gameType === 'no-touch-kraken' ? 3 : room.gameType === 'colosseum' ? COLOSSEUM_MIN_PLAYERS : room.gameType === 'multipitch' ? 4 : 2;
     if (room.players.length < minPlayers) {
       throw new Error(`최소 ${minPlayers}명의 플레이어가 필요합니다.`);
     }
@@ -345,6 +346,8 @@ export class GameRoomService implements OnModuleDestroy {
         room.players.map(player => player.id),
         room.players.map(player => player.name),
       );
+    } else if (room.gameType === 'hwalbindang') {
+      room.gameState = startHwalbindang(room.players);
     } else if (room.gameType === 'desert') {
       room.gameState = startDesert(room.players, room.desertSeats, room.desertDeck);
     } else if (room.gameType === 'burger') {
@@ -479,6 +482,8 @@ export class GameRoomService implements OnModuleDestroy {
     } else if (room.gameType === 'hide-and-seek' && room.gameState) {
       const viewerId = room.players.some(player => player.id === playerId) ? playerId : undefined;
       result.gameState = getHidePlayerView(room.gameState, viewerId);
+    } else if (room.gameType === 'hwalbindang' && room.gameState) {
+      result.gameState = hwalbindangView(room.gameState, playerId);
     } else if (room.gameType === 'desert' && room.gameState) {
       result.gameState = desertView(room.gameState, playerId);
     } else if (room.gameType === 'burger' && room.gameState) {

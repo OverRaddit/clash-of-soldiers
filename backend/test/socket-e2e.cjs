@@ -9,9 +9,9 @@ const { ValidationPipe } = require('@nestjs/common');
 const { io } = require('../../frontend/node_modules/socket.io-client');
 const { AppModule } = require('../dist/app.module');
 
-const errors = ['table_error', 'join_room_error', 'start_game_error', 'toggle_ready_error', 'leave_room_error',
+const errors = ['hwalbindang_error', 'table_error', 'join_room_error', 'start_game_error', 'toggle_ready_error', 'leave_room_error',
   'get_room_state_error', 'bomb_busters_error', 'fellowship_error', 'kraken_error', 'connect_error'];
-const trackedEvents = ['table_updated', 'join_room_success', 'room_updated', 'room_state', 'game_started', 'bomb_busters_state_updated', 'fellowship_state_updated', 'game_ended'];
+const trackedEvents = ['hwalbindang_updated', 'table_updated', 'join_room_success', 'room_updated', 'room_state', 'game_started', 'bomb_busters_state_updated', 'fellowship_state_updated', 'game_ended'];
 const connections = new Set();
 const privacyFailures = [];
 let baseUrl;
@@ -386,6 +386,32 @@ async function desertDeckScenario() {
   console.log('PASS desert deck permissions, readiness, three rounds and rematch');
 }
 
+async function hwalbindangScenario(count) {
+  const { clients, roomId } = await createGame('hwalbindang', count);
+  const host = clients[0];
+  await broadcast(clients, host, 'start_game', { roomId, hostId: host.playerId }, 'game_started');
+  const send = (actor, action) => broadcast(clients, actor, 'hwalbindang_action', {
+    roomId, playerId: actor.playerId, action: { deal: host.view.deal, round: host.view.round, ...action },
+  }, ['hwalbindang_updated', 'game_ended']);
+  for (let round = 1; round <= 7; round++) {
+    for (const [i, actor] of clients.entries()) {
+      assert.equal(actor.view.me, i);
+      assert.equal(actor.view.choice, undefined);
+      assert.equal(actor.view.hand.length, 8 - round);
+      assert.ok(actor.view.seats.every(p => !p.hand && p.choice === undefined));
+      assert.equal(actor.view.deck, undefined);
+      await send(actor, { type: 'play', rank: actor.view.hand[0] });
+    }
+    assert.ok(clients.every(c => c.view.seats.every(p => p.used.length === round)));
+    if (round < 7) await send(host, { type: 'next' });
+  }
+  assert.ok(clients.every(c => c.room.status === 'finished' && c.view.winners.length));
+  await broadcast(clients, host, 'return_to_room', { roomId, playerId: host.playerId }, 'room_updated');
+  assert.ok(clients.every(c => c.room.status === 'waiting'));
+  await cleanRoom(clients, roomId);
+  console.log('PASS hwalbindang', count);
+}
+
 async function tableScenario(gameType, count, capacity = count) {
   const { clients, roomId } = await createGame(gameType, count, capacity, gameType === 'desert' && count < 3);
   const host = clients[0];
@@ -430,6 +456,8 @@ async function tableScenario(gameType, count, capacity = count) {
     baseUrl = `http://127.0.0.1:${app.getHttpServer().address().port}`;
     let scenarios=0;
     if (!process.env.CAMPAIGN_ONLY && !process.env.FELLOWSHIP_ONLY && !process.env.TRAINING_ONLY) {
+      for (const count of [4, 8]) { await hwalbindangScenario(count); scenarios++; }
+      if (process.env.HWALBINDANG_ONLY) return;
       await desertHumanScenario();
       await desertDeckScenario();
       await tableScenario('burger', 4);

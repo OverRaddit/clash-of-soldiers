@@ -1,3 +1,4 @@
+import HwalbindangGame from './HwalbindangGame';
 import TableGame from './TableGame';
 import React, { useState, useEffect } from 'react';
 import { GameRoom as GameRoomType, GameState, PRIVATE_GAME_TYPES } from '../types/game.types';
@@ -194,7 +195,7 @@ const GameRoom: React.FC<GameRoomProps> = ({
     };
 
     const handleGameEnded = (data: any) => {
-      if (data.room?.gameType === 'burger' || data.room?.gameType === 'desert') {
+      if (data.room?.gameType === 'burger' || data.room?.gameType === 'desert' || data.room?.gameType === 'hwalbindang') {
         if (data.room.id === initialRoom.id) setRoom(data.room);
         return;
       }
@@ -467,7 +468,9 @@ const GameRoom: React.FC<GameRoomProps> = ({
     socketService.onHiddenError(handleKrakenError);
     socketService.onHideError(handleKrakenError);
     const activeSocket = socketService.getSocket();
+    activeSocket?.on('hwalbindang_updated', handleSnapshot);
     activeSocket?.on('table_updated', handleSnapshot);
+    activeSocket?.on('hwalbindang_error', handleKrakenError);
     activeSocket?.on('table_error', handleKrakenError);
     activeSocket?.on('room_state', handleSnapshot);
     activeSocket?.on('join_room_success', handleSnapshot);
@@ -510,7 +513,9 @@ const GameRoom: React.FC<GameRoomProps> = ({
         socket.off('hide_state_updated', handleHideStateUpdated);
         socket.off('hidden_state_updated', handleHiddenStateUpdated);
         socket.off('hidden_error', handleKrakenError);
+        socket.off('hwalbindang_updated', handleSnapshot);
         socket.off('table_updated', handleSnapshot);
+        socket.off('hwalbindang_error', handleKrakenError);
         socket.off('table_error', handleKrakenError);
         socket.off('hide_error', handleKrakenError);
         socket.off('room_state', handleSnapshot);
@@ -639,6 +644,13 @@ const GameRoom: React.FC<GameRoomProps> = ({
     return <GachaGame room={room} playerId={playerId} state={gachaState}
       message={message} messageType={messageType} onLeaveRoom={handleLeaveRoom}
       onReturnToRoom={handleReturnToRoom} />;
+  }
+
+  if (room.gameType === 'hwalbindang') {
+    return room.gameState ? <HwalbindangGame key={room.gameState.deal} state={room.gameState}
+      roomId={room.id} playerId={playerId} host={room.hostId === playerId}
+      error={messageType === 'error' ? message : ''} leave={handleLeaveRoom} reset={handleReturnToRoom} />
+      : <button onClick={() => socketService.getRoomState(room.id)}>게임 불러오기</button>;
   }
 
   if (room.gameType === 'burger' || room.gameType === 'desert') {

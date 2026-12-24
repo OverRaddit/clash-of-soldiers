@@ -1,0 +1,248 @@
+.hb footer:has(.hand) {
+  --cw: min(11.25vw, 154px);
+  --gap: min(5.8vw, 78px);
+  --rise: min(4.8vw, 70px);
+  --visible: calc(var(--cw) * 1.16);
+  --deck: calc(var(--visible) + 44px);
+  max-width: none;
+  padding: 0 0 var(--deck);
+}
+.hb .hand {
+  position: fixed;
+  inset: auto 0 0;
+  height: var(--deck);
+  z-index: 3;
+  pointer-events: none;
+  background: linear-gradient(transparent, #172f38 40%, #213f46);
+}
+.hb .handtop {
+  display: flex;
+  z-index: 1;
+  position: absolute;
+  inset: auto 0 26px;
+  align-items: center;
+  justify-content: space-between;
+  width: min(1280px, 94vw);
+  margin: auto;
+}
+.hb .hand-count {
+  text-align: left;
+  font-size: 21px;
+  font-weight: 800;
+}
+.hb .hand-count small {
+  font-size: 16px;
+  color: var(--gold);
+}
+.hb .hand-count span {
+  display: block;
+  color: #bbd0cf;
+  font-size: 13px;
+}
+.hb .acts {
+  display: grid;
+  gap: 6px;
+  font-weight: bold;
+  pointer-events: auto;
+}
+.hb .acts .play {
+  min-width: 144px;
+  width: auto;
+  border: 1px solid #ffdf96;
+  box-shadow: 0 3px #965c2d;
+  border-radius: 12px;
+}
+.hb .cards {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+}
+.hb .slot {
+  position: absolute;
+  pointer-events: auto;
+  width: var(--cw);
+  height: calc(var(--cw) * 1.42);
+  left: calc(50% + var(--i) * var(--gap) - var(--cw) / 2);
+  top: calc(100% + var(--d) * var(--rise) - var(--visible));
+  transform-origin: 50% 45%;
+  transform: rotate(var(--angle));
+  background: none;
+  padding: 0;
+  border: 0;
+  opacity: 1;
+  touch-action: manipulation;
+}
+.hb .slot:disabled {
+  opacity: 1;
+}
+.hb .face {
+  font-size: var(--cw);
+  --tone: #22565a;
+  --tint: #bcded1;
+  position: absolute;
+  inset: 0;
+  border-radius: 10%;
+  border: 0.02em solid #442619;
+  background: #fff4d9;
+  color: var(--tone);
+  box-shadow:
+    inset 0 0 0 0.027em #fff7d5,
+    inset 0 0 0 0.043em var(--tone),
+    -3px 4px 0 #503124,
+    -4px 5px 12px #0004;
+  transition:
+    transform 0.15s,
+    box-shadow 0.15s;
+  pointer-events: none;
+}
+.hb .face[data-kind='low'] {
+  --tone: #83351e;
+  --tint: #ffce79;
+}
+.hb .face[data-kind='second'] {
+  --tone: #6f3552;
+  --tint: #f3b1b4;
+}
+.hb .face:before {
+  content: '';
+  position: absolute;
+  inset: 7% 7% 32%;
+  border-radius: 47% 47% 10% 10%;
+  background:
+    repeating-conic-gradient(from 0deg at 50% 64%, #ffffff52 0 15deg, transparent 15deg 30deg), var(--tint);
+}
+.hb .face b {
+  position: absolute;
+  left: 6%;
+  top: 4%;
+  display: grid;
+  place-items: center;
+  font: 900 0.235em/1 Arial;
+  width: 1.54em;
+  height: 1.54em;
+  background: var(--tone);
+  border: 0.07em solid #372515;
+  border-radius: 50%;
+  color: #fff9e5;
+  box-shadow: 0 0.06em #432515;
+}
+.hb .face em {
+  position: absolute;
+  left: 7%;
+  top: 32%;
+  width: 36%;
+  font: 900 0.27em/1.1 serif;
+  font-style: normal;
+}
+.hb .slot .face:not([data-kind="normal"]) em {
+  display: none;
+}
+.hb .face span {
+  position: absolute;
+  top: 38%;
+  left: 4%;
+  width: 43%;
+  font-weight: 900;
+  font-size: 0.127em;
+  line-height: 1.2;
+  word-break: keep-all;
+}
+.hb .slot:is(.inspect, :focus-visible, .chosen) .face {
+  transform: translateY(-0.14em);
+  box-shadow:
+    inset 0 0 0 0.04em #ffd13b,
+    0 0 0 0.025em #d85b29,
+    0 0 0.14em #ffab2d;
+  background: #ffedab;
+}
+.hb .slot.chosen:after {
+  content: '✓';
+  position: absolute;
+  left: 6%;
+  top: calc(-0.14 * var(--cw) - 10px);
+  width: 21px;
+  line-height: 21px;
+  color: white;
+  background: #b54123;
+  border-radius: 50%;
+  border: 2px solid #452417;
+  font-weight: bold;
+}
+.hb .zoom {
+  z-index: 2;
+  --cw: clamp(150px, min(17vw, 27vh), 225px);
+  --pad: calc(var(--cw)/2 + 14px);
+  position: fixed;
+  left: clamp(var(--pad), var(--x), 100vw - var(--pad));
+  bottom: clamp(12px, var(--bottom), 100svh - var(--cw) * 1.42 - 12px);
+  transform: translateX(-50%);
+  width: var(--cw);
+  aspect-ratio: 1/1.42;
+  filter: drop-shadow(0 5px 12px #0008);
+}
+.hb .zoom em {
+  left: 0;
+  width: 100%;
+  font-size: 0.4em;
+  top: 33%;
+}
+.hb .zoom .face span {
+  top: 72%;
+  width: 100%;
+  left: 0;
+  font-size: 0.16em;
+}
+.hb .face small {
+  position: absolute;
+  bottom: 6%;
+  left: 0;
+  width: 100%;
+  font-size: 0.083em;
+  font-weight: bold;
+}
+@media (max-width: 860px) {
+  .hb footer:has(.hand) {
+    --cw: min(22vw, 112px);
+    --gap: min(11.6vw, 60px);
+    --rise: min(7vw, 42px);
+    --visible: calc(var(--cw) * 1.25);
+    --deck: calc(var(--visible) + 94px);
+  }
+  .hb .hand {
+    background: linear-gradient(transparent, #172f38 12%, #213f46);
+  }
+  .hb .handtop {
+    inset: 12px 0 auto;
+    width: 92vw;
+  }
+  .hb .hand-count,
+  .hb .hand-count small {
+    font-size: 14px;
+  }
+  .hb .acts {
+    display: flex;
+    align-items: center;
+    font-size: 13px;
+  }
+  .hb .acts .play {
+    min-width: 88px;
+    padding: 9px 8px;
+  }
+  .hb .slot.chosen:after {
+    width: 16px;
+    line-height: 16px;
+    font-size: 12px;
+  }
+  .hb .zoom {
+    --cw: clamp(134px, 19vh, 172px);
+  }
+}
+
+.hb .slot .face[data-kind='normal'] span {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hb .face {
+    transition: none;
+  }
+}
