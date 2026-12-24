@@ -40,10 +40,11 @@ export class GameRoom {
   hiddenOptions: HiddenOptions = { ...DEFAULT_HIDDEN_OPTIONS };
   desertFillAI = false;
   desertDeck?: ReturnType<typeof defaultDesertDeck>;
+  burgerMode?: 'numbered' | 'sequence';
   burgerDeck?: ReturnType<typeof defaultBurgerDeck>;
   nextBombCaptainId?: string;
 
-  constructor(id: string, name: string, hostId: string, maxPlayers: number = 2, gameType: GameType = 'toy-battle') {
+  constructor(id: string, name: string, hostId: string, maxPlayers: number = 2, gameType: GameType = 'toy-battle', burgerMode: 'numbered' | 'sequence' = 'numbered') {
     this.id = id;
     this.name = name;
     this.hostId = hostId;
@@ -54,7 +55,10 @@ export class GameRoom {
     this.gameState = null;
     this.gameType = gameType;
     if (gameType === 'desert') this.desertDeck = defaultDesertDeck(this.desertSeats);
-    if (gameType === 'burger') this.burgerDeck = defaultBurgerDeck();
+    if (gameType === 'burger') {
+      this.burgerMode = burgerMode;
+      if (burgerMode === 'numbered') this.burgerDeck = defaultBurgerDeck();
+    }
   }
 
   get desertSeats(): number {
@@ -108,7 +112,7 @@ export class GameRoom {
       gameState: hasPrivateState(this.gameType) ? null : this.gameState,
       gameType: this.gameType,
       ...(this.gameType === 'desert' ? { desertDeck: this.desertDeck, desertFillAI: this.desertFillAI, desertSeats: this.desertSeats } : {}),
-      ...(this.gameType === 'burger' ? { burgerDeck: this.burgerDeck } : {}),
+      ...(this.gameType === 'burger' ? { burgerMode: this.burgerMode, burgerDeck: this.burgerDeck } : {}),
       ...(this.gameType === 'bomb-busters' ? { selectedMissionId: this.selectedMissionId } : {}),
       ...(this.gameType === 'fellowship' ? { selectedFellowshipChapter: this.selectedFellowshipChapter } : {}),
       ...(this.gameType === 'hide-and-seek' ? { hideOptions: this.hideOptions } : {}),

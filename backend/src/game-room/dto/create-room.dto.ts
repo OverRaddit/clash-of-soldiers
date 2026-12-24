@@ -10,6 +10,10 @@ export class CreateRoomDto {
   hostId: string;
 
   @IsOptional()
+  @IsIn(['numbered', 'sequence'])
+  burgerMode?: 'numbered' | 'sequence';
+
+  @IsOptional()
   @IsBoolean()
   desertFillAI?: boolean;
 

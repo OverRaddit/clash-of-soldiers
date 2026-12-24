@@ -22,13 +22,14 @@ export interface ApiResponse<T> {
 
 class ApiService {
   // 방 생성
-  async createRoom(roomName: string, hostId: string, maxPlayers: number = 2, gameType: string = 'toy-battle', desertFillAI?: boolean): Promise<ApiResponse<GameRoom>> {
+  async createRoom(roomName: string, hostId: string, maxPlayers: number = 2, gameType: string = 'toy-battle', desertFillAI?: boolean, burgerMode?: 'numbered' | 'sequence'): Promise<ApiResponse<GameRoom>> {
     const response = await api.post('/game-rooms', {
       roomName,
       hostId,
       maxPlayers,
       gameType,
       desertFillAI,
+      burgerMode,
     });
     return response.data;
   }

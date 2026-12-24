@@ -59,12 +59,15 @@ export class GameRoomService implements OnModuleDestroy {
     if (!Number.isInteger(maxPlayers) || maxPlayers < minimumCapacity || maxPlayers > playerLimit) {
       throw new Error(`이 게임의 방 정원은 ${minimumCapacity}~${playerLimit}명입니다.`);
     }
+    if (gameType === 'burger' && createRoomDto.burgerMode === 'sequence' && maxPlayers !== 4)
+      throw Error('숫자 없는 모드는 AI 포함 4석입니다.');
     const room = new GameRoom(
       roomId,
       createRoomDto.roomName,
       createRoomDto.hostId,
       maxPlayers,
-      gameType
+      gameType,
+      createRoomDto.burgerMode ?? 'numbered'
     );
     
     if (gameType === 'desert') room.desertFillAI = createRoomDto.desertFillAI === true;
@@ -246,6 +249,7 @@ export class GameRoomService implements OnModuleDestroy {
     if (!room || room.gameType !== 'burger') throw Error('햄버거 방을 찾을 수 없습니다.');
     if (room.hostId !== playerId) throw Error('방장만 덱을 바꿀 수 있습니다.');
     if (room.status !== 'waiting') throw Error('대기실에서만 덱을 바꿀 수 있습니다.');
+    if (room.burgerMode === 'sequence') throw Error('숫자 없는 모드는 52장 고정 덱입니다.');
     const deck = configureDeck(counts, room.maxPlayers);
     if (deck.some((entry, i) => entry.count !== room.burgerDeck[i].count)) {
       room.burgerDeck = deck;
@@ -370,7 +374,7 @@ export class GameRoomService implements OnModuleDestroy {
     } else if (room.gameType === 'desert') {
       room.gameState = startDesert(room.players, room.desertSeats, room.desertDeck);
     } else if (room.gameType === 'burger') {
-      room.gameState = startBurger(room.players, room.maxPlayers, room.burgerDeck);
+      room.gameState = startBurger(room.players, room.maxPlayers, room.burgerDeck, room.burgerMode);
     } else if (room.gameType === 'forehead-mission') {
       room.gameState = startForeheadGame(room.players, room.foreheadOptions);
     } else if (room.gameType === 'hidden-animals') {

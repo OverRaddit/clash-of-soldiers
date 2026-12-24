@@ -1,11 +1,22 @@
 import { randomUUID } from 'crypto';
 import { fillSeats, Player, shuffle, TableAction } from './table-cards';
 
+import {
+  beginDeclarations,
+  bunsFirstAndLast,
+  declare,
+  menuPairs,
+  Sequence,
+  sequenceDeck,
+  sequenceMenu,
+} from './burger-sequence';
+
 const ingredients = ['패티', '베이컨', '양상추', '양파', '치즈 소스', '핫 소스'];
 const categories = ['고기', '채소', '소스', '빵'];
-type Card = { item: string; rank: number };
+type Card = { item: string; rank: number | null };
 type Cook = Player & { hand: Card[]; hint?: string; choice?: number };
 type State = {
+  sequence?: Sequence;
   deck: DeckEntry[];
   deal: string;
   step: number;
@@ -111,9 +122,31 @@ function recipe(seats: Cook[]) {
   return [...order, '윗번'];
 }
 function openOrder(s: State) {
-  const order = recipe(s.seats);
-  s.refilled = !order;
-  s.order = order ?? deal(s.seats, s.deck);
+  if (s.sequence) {
+    s.refilled = !s.results.length;
+    if (s.refilled) {
+      const cards = s.deck.flatMap(({ item, count }) =>
+        Array.from({ length: count }, () => ({ item, rank: null })),
+      );
+      shuffle(cards);
+      s.seats.forEach((p, i) => {
+        p.hand = cards.slice(i * 13, i * 13 + 13).sort((a, b) => a.item.localeCompare(b.item, 'ko'));
+      });
+      if (!menuPairs(s.seats).length) {
+        // Even a pathological shuffle must leave each chef two usable middle cards.
+        const sorted = cards.sort(bunsFirstAndLast);
+        s.seats.forEach((p, i) => {
+          p.hand = sorted.filter((_, j) => j % 4 === i);
+        });
+      }
+    }
+    s.order = sequenceMenu(s.seats, s.sequence);
+    beginDeclarations(s.sequence, s.seats, s.order.slice(0, 4));
+  } else {
+    const order = recipe(s.seats);
+    s.refilled = !order;
+    s.order = order ?? deal(s.seats, s.deck);
+  }
   s.stack = [];
   s.reveals = [];
   s.phase = 'play';
@@ -125,12 +158,27 @@ export function startBurger(
   players: Player[],
   capacity = Math.max(2, players.length),
   deck = defaultBurgerDeck(),
+  mode: 'numbered' | 'sequence' = 'numbered',
 ) {
+  const sequence: Sequence | undefined =
+    mode === 'sequence'
+      ? {
+          base: [],
+          line: [],
+          tokens: Array.from({ length: 4 }, () => [-1, 1]),
+          declarations: [],
+          declaring: true,
+        }
+      : undefined;
+  if (sequence && capacity !== 4) throw Error('숫자 없는 모드는 4석입니다.');
   const s: State = {
-    deck: configureDeck(
-      deck.map((c) => c.count),
-      capacity,
-    ),
+    sequence,
+    deck: sequence
+      ? sequenceDeck(ingredients)
+      : configureDeck(
+          deck.map((c) => c.count),
+          capacity,
+        ),
     deal: randomUUID(),
     step: 0,
     phase: 'play',
@@ -139,7 +187,7 @@ export function startBurger(
     stack: [],
     reveals: [],
     results: [],
-    limit: 5,
+    limit: sequence ? 3 : 5,
     refilled: false,
   };
   openOrder(s);
@@ -152,7 +200,9 @@ function hintOptions(p: Cook) {
       (p.hand.some(
         (c) =>
           c.item !== '빈 카드' &&
-          (i === 3 ? c.rank === 0 || c.rank === 5 : Math.floor(ingredients.indexOf(c.item) / 2) === i),
+          (i === 3
+            ? c.item === '아랫번' || c.item === '윗번'
+            : Math.floor(ingredients.indexOf(c.item) / 2) === i),
       )
         ? ' 있음'
         : ' 없음'),
@@ -190,28 +240,48 @@ export function burgerAction(s: State, id: string, a: TableAction) {
     p.hint = hintOptions(p)[a.value];
     return;
   }
+  if (s.sequence?.declaring) {
+    if (a.type !== 'declare') throw Error('먼저 토큰 사용 여부를 선언하세요.');
+    declare(s.sequence, s.seats.indexOf(p), a.value);
+    if (!s.sequence.declaring) s.step++;
+    return;
+  }
   if (a.type !== 'play' || p.choice !== undefined || !p.hand[a.value])
     throw Error('이미 제출했거나 선택할 수 없습니다.');
   p.choice = a.value;
   if (s.seats.some((x) => !x.bot && x.choice === undefined)) return;
   // Bots see only their own hand and the public order, hints and seat order.
   for (const cook of s.seats) {
-    if (cook.bot) cook.choice = chooseIngredient(burgerView(s, cook.id));
+    if (!cook.bot) continue;
+    if (s.sequence) {
+      const position = s.sequence.line.indexOf(s.seats.indexOf(cook));
+      const targets = s.order.slice(s.stack.length, s.stack.length + 4);
+      const index = cook.hand.findIndex((c) => c.item === targets[position]);
+      const fallback = cook.hand.findIndex((c) => targets.includes(c.item));
+      cook.choice = index >= 0 ? index : Math.max(0, fallback);
+    } else cook.choice = chooseIngredient(burgerView(s, cook.id));
   }
-  const trick = s.seats
-    .map((x, seat) => {
+  const line = s.sequence?.line ?? s.seats.map((_, i) => i);
+  const trick = line
+    .map((seat) => {
+      const x = s.seats[seat];
       const [card] = x.hand.splice(x.choice, 1);
       x.choice = undefined;
       return { ...card, seat };
     })
-    .sort((a, b) => byRank(a, b) || a.seat - b.seat);
+    .sort(s.sequence ? bunsFirstAndLast : byRank);
   s.step++;
   s.reveals.push(trick);
-  for (const c of trick) if (c.item !== '빈 카드') s.stack.push(c.item);
+  for (const c of trick) if (s.sequence || c.item !== '빈 카드') s.stack.push(c.item);
   const wrong = s.stack.some((item, i) => item !== s.order[i]);
   if (wrong || s.stack.length === s.order.length || !p.hand.length) {
     s.results.push(!wrong && s.stack.length === s.order.length);
-    s.phase = s.results.length === s.limit ? 'finished' : 'review';
+    const finished = s.sequence
+      ? s.results.filter(Boolean).length >= s.limit || !menuPairs(s.seats).length
+      : s.results.length === s.limit;
+    s.phase = finished ? 'finished' : 'review';
+  } else if (s.sequence) {
+    beginDeclarations(s.sequence, s.seats, s.order.slice(4));
   }
 }
 

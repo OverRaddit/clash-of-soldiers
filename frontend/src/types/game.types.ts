@@ -24,6 +24,7 @@ export interface GameRoom {
   desertSeats?: number;
   desertFillAI?: boolean;
   desertDeck?: DesertDeckEntry[];
+  burgerMode?: 'numbered' | 'sequence';
   burgerDeck?: BurgerDeckEntry[];
   id: string;
   name: string;

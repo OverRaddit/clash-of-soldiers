@@ -65,6 +65,7 @@ const WaitingRoom: React.FC<WaitingRoomProps> = ({
   const deckDraft = draft?.base === deckBase ? draft.counts : undefined;
   React.useEffect(() => { setDraft(undefined); }, [deckBase]);
   const setDeckDraft = (counts?: number[]) => setDraft(counts ? { base: deckBase, counts } : undefined);
+  const sequence = room.burgerMode === 'sequence';
   const deck = room.gameType === 'burger' ? room.burgerDeck : room.gameType === 'desert' ? room.desertDeck : undefined;
   const deckDirty = isHost && !!deckDraft && !!deck?.some((entry, i) => entry.count !== deckDraft[i]);
   const cannotStart = deckDirty || room.players.length < minPlayers || room.players.length > maxPlayers
@@ -72,7 +73,7 @@ const WaitingRoom: React.FC<WaitingRoomProps> = ({
     || (room.gameType === 'bomb-busters' && (!selectedMission || selectedMission.supported === false))
     || (room.gameType === 'fellowship' && !room.fellowshipChapters?.some((chapter) => chapter.number === room.selectedFellowshipChapter));
 
-  const gameTypeLabel = room.gameType === 'forehead-mission' ? '이마 위의 임무' : room.gameType === 'burger' ? '햄버거 쌓기' : room.gameType === 'mart' ? '쉿! 장보기' : room.gameType === 'hwalbindang' ? '활빈당' : room.gameType === 'desert' ? '사막의 저주' : room.gameType === 'fellowship' ? '반지 원정대' : room.gameType === 'bomb-busters' ? '봄버스터즈' : room.gameType === 'no-touch-kraken' ? '노터치크라켄' : room.gameType === 'world-betting-cup' ? '월드 배팅 컵' : room.gameType === 'colosseum' ? '모래 위의 밀약' : room.gameType === 'multipitch' ? '확보!' : room.gameType === 'three-pigs' ? '아기 돼지 삼형제' : room.gameType === 'gacha' ? '가챠' : room.gameType === 'paprika' ? '파프리카 대축제' : room.gameType === 'hide-and-seek' ? '동물들의 숨바꼭질' : room.gameType === 'hidden-animals' ? '숨은 동물 찾기' : '토이배틀';
+  const gameTypeLabel = room.gameType === 'forehead-mission' ? '이마 위의 임무' : sequence ? '햄버거 쌓기 · 숫자 없음' : room.gameType === 'burger' ? '햄버거 쌓기' : room.gameType === 'mart' ? '쉿! 장보기' : room.gameType === 'hwalbindang' ? '활빈당' : room.gameType === 'desert' ? '사막의 저주' : room.gameType === 'fellowship' ? '반지 원정대' : room.gameType === 'bomb-busters' ? '봄버스터즈' : room.gameType === 'no-touch-kraken' ? '노터치크라켄' : room.gameType === 'world-betting-cup' ? '월드 배팅 컵' : room.gameType === 'colosseum' ? '모래 위의 밀약' : room.gameType === 'multipitch' ? '확보!' : room.gameType === 'three-pigs' ? '아기 돼지 삼형제' : room.gameType === 'gacha' ? '가챠' : room.gameType === 'paprika' ? '파프리카 대축제' : room.gameType === 'hide-and-seek' ? '동물들의 숨바꼭질' : room.gameType === 'hidden-animals' ? '숨은 동물 찾기' : '토이배틀';
   const holdColor = GAME_HOLD[room.gameType] || 'orange';
   const fellowshipChapter = room.fellowshipChapters?.find((chapter) => chapter.number === room.selectedFellowshipChapter);
   const hostName = room.players.find((p) => p.isHost)?.name;
@@ -159,7 +160,7 @@ const WaitingRoom: React.FC<WaitingRoomProps> = ({
                 {room.gameType === 'forehead-mission' ? '임무 브리핑' : room.gameType === 'bomb-busters' ? '작전 선택' : room.gameType === 'fellowship' ? '원정대의 여정' : room.gameType === 'world-betting-cup' ? '승부조작단 브리핑' : room.gameType === 'colosseum' ? '큰손들의 귀빈석' : room.gameType === 'multipitch' ? '등반 준비' : room.gameType === 'three-pigs' ? '공사 안내판' : room.gameType === 'gacha' ? '가게 안내' : room.gameType === 'paprika' ? '농장 안내판' : room.gameType === 'hide-and-seek' ? '숲속 안내판' : room.gameType === 'hidden-animals' ? '숲속 난이도' : room.gameType === 'burger' ? '영업 준비' : room.gameType === 'mart' ? '장보기 안내' : room.gameType === 'hwalbindang' ? '보물 분배 규칙' : room.gameType === 'desert' ? '투탕카멘의 계약' : '루트 정보'}
               </h2>
               <p className="crux-help">
-                {room.gameType === 'forehead-mission' ? '혼자서도 시작할 수 있어요. 빈자리는 AI가 맡고 첫 선은 무작위로 정합니다.' : room.gameType === 'bomb-busters' ? '봄버스터즈 캠페인 미션. 벨레이만 바꿀 수 있어요.' : room.gameType === 'fellowship' ? '18개 챕터 중 하나를 골라요. 벨레이만 바꿀 수 있어요.' : room.gameType === 'world-betting-cup' ? '8강 대진은 시작할 때 무작위로 짜여요. 설정할 옵션은 없어요.' : room.gameType === 'colosseum' ? '여덟 검투사의 대진과 밀명은 시작할 때 무작위로 정해져요. 3명 이상 모이면 시작할 수 있어요.' : room.gameType === 'multipitch' ? '인수봉 연습길 2피치. 입장 순서대로 1번(선등)부터 4번(후미)까지 로프를 묶어요. 4명이 모두 준비되면 시작해요.' : room.gameType === 'three-pigs' ? '선플레이어는 시작할 때 무작위로 정해요. 설정할 옵션은 없어요.' : room.gameType === 'gacha' ? '1라운드 사장님은 시작할 때 무작위로 정해요. 라운드 수는 인원 × 3이에요.' : room.gameType === 'paprika' ? '선플레이어는 시작할 때 무작위로 정해요. 1인당 토큰은 3명 5개 · 4명 4개 · 5~6명 3개, 총 2라운드예요.' : room.gameType === 'hidden-animals' ? '난이도는 벨레이만 바꿀 수 있어요. 선플레이어는 시작할 때 무작위로 정하고, 라운드 수는 참가 인원과 같아요.' : room.gameType === 'hide-and-seek' ? '카드 구성은 벨레이만 바꿀 수 있어요. 선플레이어는 시작할 때 무작위로 정하고, 라운드 수는 참가 인원과 같아요.' : room.gameType === 'burger' ? '주문 5개 중 4개 이상에 도전하세요. 숫자가 같으면 입장 순서대로 쌓아요.' : room.gameType === 'mart' ? '4~6명이 대화 없이 협력해요. 내 차례에는 탐색 또는 수량 교환을 하고, 구매는 언제든 가능해요.' : room.gameType === 'hwalbindang' ? '7라운드 동안 서열패를 한 장씩 냅니다. 같은 숫자는 모두 탈락하고 4번은 낮은 순으로 뒤집어요. 7명부터는 6번이 나오면 두 번째가 보물을 차지해요.' : room.gameType === 'desert' ? '세 번의 원정에서 가장 많은 점수를 모으세요. 첫 원정은 무작위 순서로 시작해요.' : '설정할 옵션이 없는 게임이에요. 모두 준비되면 바로 시작해요.'}
+                {room.gameType === 'forehead-mission' ? '혼자서도 시작할 수 있어요. 빈자리는 AI가 맡고 첫 선은 무작위로 정합니다.' : room.gameType === 'bomb-busters' ? '봄버스터즈 캠페인 미션. 벨레이만 바꿀 수 있어요.' : room.gameType === 'fellowship' ? '18개 챕터 중 하나를 골라요. 벨레이만 바꿀 수 있어요.' : room.gameType === 'world-betting-cup' ? '8강 대진은 시작할 때 무작위로 짜여요. 설정할 옵션은 없어요.' : room.gameType === 'colosseum' ? '여덟 검투사의 대진과 밀명은 시작할 때 무작위로 정해져요. 3명 이상 모이면 시작할 수 있어요.' : room.gameType === 'multipitch' ? '인수봉 연습길 2피치. 입장 순서대로 1번(선등)부터 4번(후미)까지 로프를 묶어요. 4명이 모두 준비되면 시작해요.' : room.gameType === 'three-pigs' ? '선플레이어는 시작할 때 무작위로 정해요. 설정할 옵션은 없어요.' : room.gameType === 'gacha' ? '1라운드 사장님은 시작할 때 무작위로 정해요. 라운드 수는 인원 × 3이에요.' : room.gameType === 'paprika' ? '선플레이어는 시작할 때 무작위로 정해요. 1인당 토큰은 3명 5개 · 4명 4개 · 5~6명 3개, 총 2라운드예요.' : room.gameType === 'hidden-animals' ? '난이도는 벨레이만 바꿀 수 있어요. 선플레이어는 시작할 때 무작위로 정하고, 라운드 수는 참가 인원과 같아요.' : room.gameType === 'hide-and-seek' ? '카드 구성은 벨레이만 바꿀 수 있어요. 선플레이어는 시작할 때 무작위로 정하고, 라운드 수는 참가 인원과 같아요.' : sequence ? '메뉴마다 순서가 바뀌어요. 4장씩 두 번 공개해 주문서의 8칸을 맞추세요. 메뉴 3개를 완성하면 성공!' : room.gameType === 'burger' ? '주문 5개 중 4개 이상에 도전하세요. 숫자가 같으면 입장 순서대로 쌓아요.' : room.gameType === 'mart' ? '4~6명이 대화 없이 협력해요. 내 차례에는 탐색 또는 수량 교환을 하고, 구매는 언제든 가능해요.' : room.gameType === 'hwalbindang' ? '7라운드 동안 서열패를 한 장씩 냅니다. 같은 숫자는 모두 탈락하고 4번은 낮은 순으로 뒤집어요. 7명부터는 6번이 나오면 두 번째가 보물을 차지해요.' : room.gameType === 'desert' ? '세 번의 원정에서 가장 많은 점수를 모으세요. 첫 원정은 무작위 순서로 시작해요.' : '설정할 옵션이 없는 게임이에요. 모두 준비되면 바로 시작해요.'}
               </p>
             </div>
             <Hold color={holdColor} seed={room.gameType} size={48} />
@@ -231,6 +232,15 @@ const WaitingRoom: React.FC<WaitingRoomProps> = ({
               draft={deckDirty ? deckDraft : undefined} onChange={setDeckDraft} onApply={onDesertDeckChange} />
           )}
 
+          {sequence && (
+            <div className="crux-banner crux-banner--info">
+              <div>
+                <strong>숫자 없는 버전 · 52장 고정 · 1인 13장</strong>
+                <p>아랫번과 윗번 각 6장 · 패티, 베이컨, 양상추, 양파, 치즈 소스, 핫 소스 각 5장 · 빈 카드 10장</p>
+                <p>라운드 전에 −1로 앞사람, +1로 뒷사람과 순서를 바꿔요. 토큰은 게임 동안 각각 한 번만 써요.</p>
+              </div>
+            </div>
+          )}
           {room.gameType === 'burger' && room.burgerDeck && onBurgerDeckChange && (
             <BurgerDeckPanel deck={room.burgerDeck} seats={room.maxPlayers} isHost={isHost}
               draft={deckDirty ? deckDraft : undefined} onChange={setDeckDraft} onApply={onBurgerDeckChange} />

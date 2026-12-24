@@ -16,19 +16,20 @@ export function Grill({
 }) {
   const trick = s.reveals[s.reveals.length - 1] ?? [];
   const dropSlots = trick.flatMap((card, index) => (stacks(card) ? [index] : []));
-  const start = s.stack.length - dropSlots.length;
-  const scale = Math.min(2.03, 228 / (66 + 18 * Math.max(0, s.stack.length - 1)));
+  const stack = s.stack.filter((item) => item !== '빈 카드');
+  const start = stack.length - dropSlots.length;
+  const scale = Math.min(2.03, 228 / (66 + 18 * Math.max(0, stack.length - 1)));
   return (
     <>
       <svg
         className="hero"
         viewBox="0 0 600 464"
         role="img"
-        aria-label={revealing ? '재료 공개 중' : s.stack.join(', ') || '빈 트레이'}
+        aria-label={revealing ? '재료 공개 중' : stack.join(', ') || '빈 트레이'}
       >
         <image width="600" height="464" href="/burger/tray.svg" />
         <g className={failed ? 'tipped' : ''}>
-          {s.stack.map((item, i) => {
+          {stack.map((item, i) => {
             const { src, group } = ingredient(item, true);
             const falling = revealing && i >= start;
             const delay = falling ? FLIP + dropSlots[i - start] * DROP : 0;
@@ -71,7 +72,7 @@ export function Grill({
                 <img src="/burger/logo.svg" alt="" />
               </div>
               <div className="front">
-                <small>{card.seat + 1}번</small>
+                <small>{s.sequence ? s.seats[card.seat].name : card.seat + 1 + '번'}</small>
                 <img alt="" src={ingredient(card.item).src} />
                 <b>{label(card)}</b>
               </div>

@@ -1,5 +1,12 @@
-export type Card = { item: string; rank: number };
+export type Card = { item: string; rank: number | null };
 export type KitchenState = {
+  sequence?: {
+    base: number[];
+    line: number[];
+    tokens: number[][];
+    declarations: (number | null)[];
+    declaring: boolean;
+  };
   deal: string;
   step: number;
   me: number;
@@ -32,5 +39,5 @@ export function ingredient(item: string, layer = false) {
   const separate = group === '소스' || item === '베이컨';
   return { group, src: '/burger/' + file + (layer && separate ? '-layer' : '') + '.svg' };
 }
-export const label = (card: Card) => card.item + ' ' + card.rank;
+export const label = (card: Card) => (card.rank === null ? card.item : card.item + ' ' + card.rank);
 export const stacks = (card: Card) => card.item !== '빈 카드';

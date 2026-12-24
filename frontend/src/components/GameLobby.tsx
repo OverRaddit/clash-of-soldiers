@@ -42,12 +42,15 @@ const GameLobby: React.FC<GameLobbyProps> = ({
   const [newRoomName, setNewRoomName] = useState('');
   const [selectedGameType, setSelectedGameType] = useState<GameType>('toy-battle');
   const [desertFillAI, setDesertFillAI] = useState(false);
+  const [burgerMode, setBurgerMode] = useState<'numbered' | 'sequence'>('numbered');
+  const sequence = selectedGameType === 'burger' && burgerMode === 'sequence';
   const [maxPlayers, setMaxPlayers] = useState(2);
   const [error, setError] = useState<string | null>(null);
 
   // 게임 타입 변경 시 maxPlayers 기본값 업데이트
   const handleGameTypeChange = (gameType: GameType) => {
     setSelectedGameType(gameType);
+    setBurgerMode('numbered');
     const config = GAME_TYPE_CONFIG[gameType];
     setMaxPlayers(gameType === 'desert' ? 6 : gameType === 'toy-battle' ? 2 : config.minPlayers);
   };
@@ -82,7 +85,8 @@ const GameLobby: React.FC<GameLobbyProps> = ({
         playerId,
         maxPlayers,
         selectedGameType,
-        selectedGameType === 'desert' ? desertFillAI : undefined
+        selectedGameType === 'desert' ? desertFillAI : undefined,
+        selectedGameType === 'burger' ? burgerMode : undefined
       );
       if (response.success && response.data) {
         if (response.sessionToken) {
@@ -196,7 +200,7 @@ const GameLobby: React.FC<GameLobbyProps> = ({
 
           <div className="crux-banner crux-banner--info" style={{ fontSize: 13, lineHeight: '18px' }}>
             <Hold color={config.hold} seed={selectedGameType} size={28} style={{ flex: 'none' }} />
-            <span><strong>{config.label}</strong>{config.description}</span>
+            <span><strong>{config.label}</strong>{sequence ? ' — 4석 · 인당 13장 · 순서 교환 토큰을 활용해 메뉴 3개를 완성하세요. 빈자리는 AI가 맡아요.' : config.description}</span>
           </div>
 
           {selectedGameType === 'desert' && (
@@ -220,13 +224,26 @@ const GameLobby: React.FC<GameLobbyProps> = ({
                 className="crux-input"
               />
             </label>
+            {selectedGameType === 'burger' && (
+              <label className="crux-field" style={{ flex: '1 1 150px' }}>
+                <span className="crux-label">햄버거 모드</span>
+                <select className="crux-input" value={burgerMode} onChange={e => {
+                  const mode = e.target.value === 'sequence' ? 'sequence' : 'numbered';
+                  setBurgerMode(mode);
+                  if (mode === 'sequence') setMaxPlayers(4);
+                }}>
+                  <option value="numbered">기본 · 숫자 순서</option>
+                  <option value="sequence">숫자 없는 버전</option>
+                </select>
+              </label>
+            )}
             <label className="crux-field" style={{ flex: '1 1 120px' }}>
               <span className="crux-label">{fillWithAI ? '전체 좌석 (AI 포함)' : '최대 인원'}</span>
               <select
                 value={maxPlayers}
                 onChange={(e) => setMaxPlayers(Number(e.target.value))}
                 className="crux-input"
-                disabled={selectedGameType === 'toy-battle'}
+                disabled={sequence || selectedGameType === 'toy-battle'}
               >
                 {Array.from(
                   { length: config.maxPlayers - config.minPlayers + 1 },
@@ -271,7 +288,7 @@ const GameLobby: React.FC<GameLobbyProps> = ({
                 <article key={room.id} className="crux-route" style={{ ['--route-color' as string]: `var(--hold-${roomTypeConfig.hold})` }}>
                   <div className="crux-route__head">
                     <h3 className="crux-route__name">{room.name}</h3>
-                    <span className={`crux-badge crux-badge--${roomTypeConfig.hold}`}>{roomTypeConfig.label}</span>
+                    <span className={`crux-badge crux-badge--${roomTypeConfig.hold}`}>{roomTypeConfig.label}{room.gameType === 'burger' && (room.burgerMode === 'sequence' ? ' · 숫자 없음' : ' · 기본')}</span>
                   </div>
                   <div className="crux-route__meta">
                     <span className="crux-badge">{room.players.length}/{room.maxPlayers}인</span>
