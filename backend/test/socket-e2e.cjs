@@ -9,9 +9,9 @@ const { ValidationPipe } = require('@nestjs/common');
 const { io } = require('../../frontend/node_modules/socket.io-client');
 const { AppModule } = require('../dist/app.module');
 
-const errors = ['hwalbindang_error', 'table_error', 'join_room_error', 'start_game_error', 'toggle_ready_error', 'leave_room_error',
+const errors = ['forehead_error', 'hwalbindang_error', 'table_error', 'join_room_error', 'start_game_error', 'toggle_ready_error', 'leave_room_error',
   'get_room_state_error', 'bomb_busters_error', 'fellowship_error', 'kraken_error', 'connect_error'];
-const trackedEvents = ['hwalbindang_updated', 'table_updated', 'join_room_success', 'room_updated', 'room_state', 'game_started', 'bomb_busters_state_updated', 'fellowship_state_updated', 'game_ended'];
+const trackedEvents = ['forehead_state_updated', 'hwalbindang_updated', 'table_updated', 'join_room_success', 'room_updated', 'room_state', 'game_started', 'bomb_busters_state_updated', 'fellowship_state_updated', 'game_ended'];
 const connections = new Set();
 const privacyFailures = [];
 let baseUrl;
@@ -386,6 +386,46 @@ async function desertDeckScenario() {
   console.log('PASS desert deck permissions, readiness, three rounds and rematch');
 }
 
+async function foreheadScenario() {
+  const { clients, roomId } = await createGame('forehead-mission', 4);
+  const host = clients[0];
+  await broadcast(clients, host, 'set_forehead_options', {
+    roomId, playerId: host.playerId, options: { level: 'easy' },
+  }, 'room_updated');
+  assert.ok(host.room.players.slice(1).every(p => !p.isReady));
+  for (const client of clients.slice(1)) {
+    await broadcast(clients, client, 'toggle_ready', { roomId, playerId: client.playerId }, 'room_updated');
+  }
+  await broadcast(clients, host, 'start_game', { roomId, hostId: host.playerId }, 'game_started');
+  assert.equal(host.view.dealsAllowed, 3);
+  const send = (client, action) => broadcast(clients, client, 'forehead_action',
+    { roomId, playerId: client.playerId, action }, ['forehead_state_updated', 'game_ended']);
+  await send(host, { type: 'signal', targetSeat: 1 });
+  assert.ok(clients.every(c => c.view.signal.targetSeat === 1));
+  let moves = 0;
+  while (host.view.phase === 'play') {
+    for (const [i, c] of clients.entries()) {
+      const v = c.view;
+      assert.equal(v.mySeat, i);
+      assert.equal(v.players[i].mission, null);
+      assert.ok(v.players.every(p => !p.hand && (p.isMe || !p.hasMission || p.mission)));
+      assert.equal(v.missionDeck, undefined);
+      assert.equal(v.seed, undefined);
+      assert.equal(c.room.gameState.players[i].mission, null);
+    }
+    const actor = clients[host.view.turnSeat];
+    const callRank = moves === 0 ? actor.view.myCandidates[0] : undefined;
+    await send(actor, { type: 'play_card', cardId: actor.view.legalCardIds[0], callRank });
+    if (!moves) assert.ok(clients.every(c => c.view.call.rank === callRank));
+    assert.ok(++moves <= 108);
+  }
+  assert.ok(clients.every(c => c.room.status === 'finished' && c.view.outcome));
+  await broadcast(clients, host, 'return_to_room', { roomId, playerId: host.playerId }, 'room_updated');
+  assert.ok(clients.every(c => c.room.status === 'waiting'));
+  await cleanRoom(clients, roomId);
+  console.log('PASS forehead-mission', moves);
+}
+
 async function hwalbindangScenario(count) {
   const { clients, roomId } = await createGame('hwalbindang', count);
   const host = clients[0];
@@ -458,6 +498,7 @@ async function tableScenario(gameType, count, capacity = count) {
     if (!process.env.CAMPAIGN_ONLY && !process.env.FELLOWSHIP_ONLY && !process.env.TRAINING_ONLY) {
       for (const count of [4, 8]) { await hwalbindangScenario(count); scenarios++; }
       if (process.env.HWALBINDANG_ONLY) return;
+      await foreheadScenario(); scenarios++;
       await desertHumanScenario();
       await desertDeckScenario();
       await tableScenario('burger', 4);

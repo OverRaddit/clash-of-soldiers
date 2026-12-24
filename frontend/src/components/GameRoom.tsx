@@ -1,3 +1,5 @@
+import { ForeheadClientState } from '../types/forehead.types';
+import ForeheadGame from './ForeheadGame';
 import HwalbindangGame from './HwalbindangGame';
 import TableGame from './TableGame';
 import React, { useState, useEffect } from 'react';
@@ -66,6 +68,9 @@ const GameRoom: React.FC<GameRoomProps> = ({
   );
   const [paprikaState, setPaprikaState] = useState<PaprikaClientState | null>(
     initialRoom.gameType === 'paprika' ? initialRoom.gameState || null : null
+  );
+  const [foreheadState, setForeheadState] = useState<ForeheadClientState | null>(
+    initialRoom.gameType === 'forehead-mission' ? initialRoom.gameState || null : null
   );
   const [hiddenState, setHiddenState] = useState<HiddenClientState | null>(
     initialRoom.gameType === 'hidden-animals' ? initialRoom.gameState || null : null
@@ -138,6 +143,7 @@ const GameRoom: React.FC<GameRoomProps> = ({
         setGachaState(null);
         setPaprikaState(null);
         setHideState(null);
+        setForeheadState(null);
         setHiddenState(null);
         setKrakenState(null);
         setGameEnded(false);
@@ -173,6 +179,8 @@ const GameRoom: React.FC<GameRoomProps> = ({
         setGachaState(data.gameState);
       } else if (data.room.gameType === 'paprika') {
         setPaprikaState(data.gameState);
+      } else if (data.room.gameType === 'forehead-mission') {
+        setForeheadState(data.gameState);
       } else if (data.room.gameType === 'hidden-animals') {
         setHiddenState(data.gameState);
       } else if (data.room.gameType === 'hide-and-seek') {
@@ -223,6 +231,9 @@ const GameRoom: React.FC<GameRoomProps> = ({
       } else if (data.room?.gameType === 'paprika' || initialRoom.gameType === 'paprika') {
         if (data.room) setRoom(data.room);
         setPaprikaState(data.gameState);
+      } else if (data.room?.gameType === 'forehead-mission' || initialRoom.gameType === 'forehead-mission') {
+        if (data.room) setRoom(data.room);
+        setForeheadState(data.gameState);
       } else if (data.room?.gameType === 'hidden-animals' || initialRoom.gameType === 'hidden-animals') {
         if (data.room) setRoom(data.room);
         setHiddenState(data.gameState);
@@ -373,6 +384,16 @@ const GameRoom: React.FC<GameRoomProps> = ({
       }
     };
 
+    const handleForeheadStateUpdated = (data: any) => {
+      if (data.room?.id !== initialRoom.id) return;
+      setRoom(data.room);
+      setForeheadState(data.gameState);
+      if (data.message) {
+        setMessage(data.message);
+        setMessageType(data.type === 'error' ? 'error' : 'info');
+      }
+    };
+
     const handleHiddenStateUpdated = (data: any) => {
       if (data.room?.id !== initialRoom.id) return;
       setRoom(data.room);
@@ -421,6 +442,8 @@ const GameRoom: React.FC<GameRoomProps> = ({
       } else if (data.room.gameType === 'paprika') {
         setPaprikaState(state || null);
         if (!state && data.room.status !== 'waiting') socketService.getRoomState(initialRoom.id);
+      } else if (data.room.gameType === 'forehead-mission') {
+        setForeheadState(state || null);
       } else if (data.room.gameType === 'hidden-animals') {
         setHiddenState(state || null);
       } else if (data.room.gameType === 'hide-and-seek') {
@@ -464,6 +487,8 @@ const GameRoom: React.FC<GameRoomProps> = ({
     socketService.onPaprikaStateUpdated(handlePaprikaStateUpdated);
     socketService.onPaprikaError(handleKrakenError);
     socketService.onHideStateUpdated(handleHideStateUpdated);
+    socketService.onForeheadStateUpdated(handleForeheadStateUpdated);
+    socketService.onForeheadError(handleKrakenError);
     socketService.onHiddenStateUpdated(handleHiddenStateUpdated);
     socketService.onHiddenError(handleKrakenError);
     socketService.onHideError(handleKrakenError);
@@ -511,6 +536,8 @@ const GameRoom: React.FC<GameRoomProps> = ({
         socket.off('paprika_state_updated', handlePaprikaStateUpdated);
         socket.off('paprika_error', handleKrakenError);
         socket.off('hide_state_updated', handleHideStateUpdated);
+        socket.off('forehead_state_updated', handleForeheadStateUpdated);
+        socket.off('forehead_error', handleKrakenError);
         socket.off('hidden_state_updated', handleHiddenStateUpdated);
         socket.off('hidden_error', handleKrakenError);
         socket.off('hwalbindang_updated', handleSnapshot);
@@ -549,6 +576,7 @@ const GameRoom: React.FC<GameRoomProps> = ({
         onDesertFillChange={fill => socketService.setDesertFillAI(room.id, playerId, fill)}
         onDesertDeckChange={counts => socketService.setDesertDeck(room.id, playerId, counts)}
         onBurgerDeckChange={counts => socketService.setBurgerDeck(room.id, playerId, counts)}
+        onForeheadOptionsChange={options => socketService.setForeheadOptions(room.id, playerId, options)}
         onHiddenOptionsChange={options => socketService.setHiddenOptions(room.id, playerId, options)}
       />
     );
@@ -664,6 +692,21 @@ const GameRoom: React.FC<GameRoomProps> = ({
     return <PaprikaGame room={room} playerId={playerId} state={paprikaState}
       message={message} messageType={messageType} onLeaveRoom={handleLeaveRoom}
       onReturnToRoom={handleReturnToRoom} />;
+  }
+
+  if (room.gameType === 'forehead-mission' && foreheadState) {
+    return <ForeheadGame room={room} playerId={playerId} state={foreheadState}
+      message={message} messageType={messageType} onLeaveRoom={handleLeaveRoom}
+      onReturnToRoom={handleReturnToRoom} />;
+  }
+
+  if (room.gameType === 'forehead-mission') {
+    return <main className="bomb-loading" role="status">
+      <h2>임무 카드를 나눠 주는 중</h2>
+      <p>{message || '잠시만 기다려주세요.'}</p>
+      <button onClick={() => socketService.getRoomState(room.id)}>다시 불러오기</button>
+      <button onClick={handleLeaveRoom}>로비로 이동</button>
+    </main>;
   }
 
   if (room.gameType === 'hidden-animals' && hiddenState) {

@@ -1,3 +1,4 @@
+import { ForeheadAction, ForeheadOptions } from '../types/forehead.types';
 import { serverUrl } from './serverUrl';
 import { io, Socket } from 'socket.io-client';
 import { BombBustersAction } from '../types/bomb-busters.types';
@@ -169,7 +170,25 @@ class SocketService {
     this.socket?.on('paprika_error', callback);
   }
 
-  // --- 동물들의 숨바꼭질 이벤트 ---
+  // --- 이마 위의 임무 이벤트 ---
+
+  foreheadAction(roomId: string, playerId: string, action: ForeheadAction): void {
+    this.socket?.emit('forehead_action', { roomId, playerId, action });
+  }
+
+  setForeheadOptions(roomId: string, playerId: string, options: ForeheadOptions): void {
+    this.socket?.emit('set_forehead_options', { roomId, playerId, options });
+  }
+
+  onForeheadStateUpdated(callback: (data: any) => void): void {
+    this.socket?.on('forehead_state_updated', callback);
+  }
+
+  onForeheadError(callback: (data: { message: string }) => void): void {
+    this.socket?.on('forehead_error', callback);
+  }
+
+  // --- 숨은 동물 찾기 이벤트 ---
 
   hiddenAction(roomId: string, playerId: string, action: HiddenAction): void {
     this.socket?.emit('hidden_action', { roomId, playerId, action });

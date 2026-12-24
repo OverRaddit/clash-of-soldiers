@@ -1,3 +1,4 @@
+import { applyForeheadAction, ForeheadAction, ForeheadOptions } from './forehead-mission/engine';
 import { hwalbindangAction } from './hwalbindang';
 import { burgerAction } from './burger';
 import { desertAction, playDesertBot } from './desert';
@@ -306,6 +307,20 @@ export class GameRoomGateway implements OnGatewayConnection, OnGatewayDisconnect
     }
   }
 
+  @SubscribeMessage('set_forehead_options')
+  handleSetForeheadOptions(
+    @ConnectedSocket() client: Socket,
+    @MessageBody() data: { roomId: string; playerId: string; options: Partial<ForeheadOptions> },
+  ) {
+    try {
+      this.requireMember(client, data?.roomId, data?.playerId, 'forehead-mission');
+      const room = this.gameRoomService.setForeheadOptions(data.roomId, data.playerId, data.options);
+      this.emitRoomUpdate(room, 'forehead_options_changed', '난이도가 바뀌었습니다. 확인하고 준비해 주세요.');
+    } catch (error) {
+      client.emit('forehead_error', { message: error.message });
+    }
+  }
+
   @SubscribeMessage('set_hidden_options')
   handleSetHiddenOptions(
     @ConnectedSocket() client: Socket,
@@ -379,6 +394,8 @@ export class GameRoomGateway implements OnGatewayConnection, OnGatewayDisconnect
       } else if (room.gameType === 'burger' || room.gameType === 'desert' || room.gameType === 'hwalbindang') {
         if (room.gameType === 'desert') this.desertReadyAt.set(room, Date.now() + 950);
         this.emitPrivateStateToAll(room, '', 'game_started');
+      } else if (room.gameType === 'forehead-mission') {
+        this.emitPrivateStateToAll(room, room.gameState?.result?.message ?? '이마 위의 임무가 시작되었습니다!', 'game_started');
       } else if (room.gameType === 'hidden-animals') {
         this.emitPrivateStateToAll(room, '숨은 동물 찾기가 시작되었습니다! 선플레이어부터 은신처 2곳을 엿보세요.', 'game_started');
       } else if (room.gameType === 'hide-and-seek') {
@@ -770,7 +787,7 @@ export class GameRoomGateway implements OnGatewayConnection, OnGatewayDisconnect
       client.emit(type === 'bomb-busters' ? 'bomb_busters_error'
         : type === 'fellowship' ? 'fellowship_error' : type === 'world-betting-cup' ? 'wbc_error' : type === 'colosseum' ? 'colosseum_error'
         : type === 'three-pigs' ? 'pigs_error' : type === 'multipitch' ? 'multipitch_error' : type === 'gacha' ? 'gacha_error' : type === 'paprika' ? 'paprika_error'
-        : type === 'hide-and-seek' ? 'hide_error' : type === 'hidden-animals' ? 'hidden_error' : 'kraken_error', { message: error.message });
+        : type === 'hide-and-seek' ? 'hide_error' : type === 'hidden-animals' ? 'hidden_error' : type === 'forehead-mission' ? 'forehead_error' : 'kraken_error', { message: error.message });
     }
   }
 
@@ -1120,6 +1137,31 @@ export class GameRoomGateway implements OnGatewayConnection, OnGatewayDisconnect
       this.publishTable(room);
     } catch (error) {
       client.emit('table_error', { message: error.message });
+    }
+  }
+
+  @SubscribeMessage('forehead_action')
+  handleForeheadAction(
+    @ConnectedSocket() client: Socket,
+    @MessageBody() data: { roomId: string; playerId: string; action: ForeheadAction },
+  ) {
+    try {
+      const room = this.requireMember(client, data?.roomId, data?.playerId, 'forehead-mission');
+      if (room.status !== 'playing' || !room.gameState) {
+        throw new Error('진행 중인 이마 위의 임무가 없습니다.');
+      }
+      if (!data.action || typeof data.action !== 'object' || Array.isArray(data.action)) {
+        throw new Error('올바른 행동을 선택해주세요.');
+      }
+      // 엔진이 완전한 다음 상태를 돌려준다. 거부된 행동은 방 상태를 건드리지 않는다.
+      const nextState = applyForeheadAction(room.gameState, data.playerId, data.action);
+      room.gameState = nextState;
+      const finished = nextState.phase === 'finished';
+      if (finished) room.finishGame();
+      this.emitPrivateStateToAll(room, nextState.result?.message ?? '게임 상태가 변경되었습니다.',
+        finished ? 'game_ended' : 'forehead_state_updated');
+    } catch (error) {
+      client.emit('forehead_error', { message: error.message });
     }
   }
 

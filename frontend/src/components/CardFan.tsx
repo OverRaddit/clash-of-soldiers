@@ -4,6 +4,7 @@ type FanProps<T> = {
   hand: T[];
   pick?: number;
   locked: boolean;
+  isDisabled?: (card: T) => boolean;
   setPick: (index?: number) => void;
   label: (card: T) => string;
   Face: React.ComponentType<{ card: T; large?: boolean }>;
@@ -25,6 +26,7 @@ export default function CardFan<T>({
   hand,
   pick: choice,
   locked,
+  isDisabled,
   setPick,
   label,
   Face,
@@ -108,7 +110,7 @@ export default function CardFan<T>({
                 (choice === index ? ' chosen' : '') +
                 (!locked && zoom?.index === index ? ' inspect' : '')
               }
-              disabled={locked}
+              disabled={locked || isDisabled?.(card)}
               aria-label={label(card)}
               aria-pressed={choice === index}
               onPointerEnter={(e) => {

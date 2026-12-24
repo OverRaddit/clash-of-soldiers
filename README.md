@@ -123,3 +123,9 @@
 - 백엔드: `cd backend && npm test`
 - 프런트엔드: `cd frontend && CI=true npm test -- --watchAll=false --runInBand && CI=true npm run build`
 - 실제 WebSocket 흐름: `cd backend && npm run build && FELLOWSHIP_ONLY=1 node test/socket-e2e.cjs`
+
+## 이마 위의 임무
+
+4인 협력 트릭테이킹 게임입니다. 내 이마의 숫자를 포함한 트릭을 가져오거나, 그 숫자를 맞히고 동료에게 트릭을 양보하세요. 한 트릭에서 두 사람이 함께 성공할 수 있습니다. 팀이 제한 딜 안에 ♠ 임무 12장을 모두 완수하면 승리합니다.
+
+[규칙과 플레이 예시](docs/forehead-mission-rulebook.md)

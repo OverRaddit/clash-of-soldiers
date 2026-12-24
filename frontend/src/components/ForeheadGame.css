@@ -1,0 +1,174 @@
+/* 이마 위의 임무 — Crux 토큰 위에 얹은 트럼프 카드 테이블 */
+.fh-game { display: flex; flex-direction: column; gap: 16px; padding-bottom: 32px; }
+.fh-head { align-items: flex-start; }
+.fh-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, 360px); gap: 16px; align-items: start; }
+@media (max-width: 960px) { .fh-layout { grid-template-columns: 1fr; } }
+.fh-side { display: flex; flex-direction: column; gap: 16px; }
+.fh-game .crux-panel { padding: 16px; }
+.fh-game .crux-label { display: block; margin-bottom: 10px; }
+
+/* 테이블: 나는 아래, 나머지는 시계 방향으로 왼쪽·위·오른쪽 */
+.fh-table {
+  display: grid; gap: 12px; min-height: 480px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) minmax(0, 1fr);
+  grid-template-rows: auto minmax(180px, 1fr) auto;
+  grid-template-areas: ". top ." "left center right" ". bottom .";
+  background: radial-gradient(ellipse at center, #2f6b4f 0%, #24553f 70%); border-color: #1c4232;
+}
+.fh-seat--top { grid-area: top; }
+.fh-seat--left { grid-area: left; }
+.fh-seat--right { grid-area: right; }
+.fh-seat--bottom { grid-area: bottom; }
+.fh-center { grid-area: center; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; text-align: center; }
+.fh-plays__empty { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #e8f3ec; font-size: 13px; }
+@media (max-width: 640px) {
+  .fh-table { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: auto auto auto;
+    grid-template-areas: "left top right" "center center center" "bottom bottom bottom"; min-height: 0; gap: 6px; }
+}
+
+.fh-seat { box-sizing: border-box; display: flex; align-items: center; gap: 10px; padding: 10px; border-radius: var(--radius-md); background: var(--wall-100); border: 2px solid transparent; align-self: center; justify-self: center; max-width: 280px; width: 100%; }
+.fh-seat.is-turn { border-color: var(--hold-yellow); box-shadow: 0 0 0 3px rgba(255, 210, 63, .35); }
+.fh-seat.is-me { background: var(--chalk); }
+.fh-seat.is-signalled { border-color: var(--hold-orange); }
+.fh-seat__info { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.fh-seat__done { display: flex; flex-wrap: wrap; gap: 4px; }
+.fh-seat__signal { align-self: flex-start; }
+
+/* 이마의 임무 카드 (♠) */
+.fh-mission { box-sizing: border-box; position: relative; flex: none; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; width: 58px; height: 80px; border-radius: 8px; background: #fff; color: #1b1b1f; border: 2px solid #1b1b1f; box-shadow: var(--shadow-card); font-family: var(--font-display); }
+.fh-mission__rank { font-size: 28px; line-height: 1; font-weight: 700; }
+.fh-mission__suit { font-size: 20px; line-height: 1; }
+.fh-mission.is-hidden { background: repeating-linear-gradient(45deg, #3b3f8f, #3b3f8f 6px, #4a4fa8 6px, #4a4fa8 12px); color: #fff; border-color: #2a2d6b; }
+.fh-mission__hint { position: absolute; bottom: -18px; left: 50%; transform: translateX(-50%); white-space: nowrap; font-family: var(--font-sans); font-size: 11px; color: var(--ink-muted); }
+.fh-mission.is-empty { background: var(--wall-100); color: var(--ink-muted); border-style: dashed; font-family: var(--font-sans); font-size: 12px; box-shadow: none; }
+
+/* 손패·트릭 카드 (♥ ♦ ♣) */
+.fh-card { box-sizing: border-box; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border-radius: 8px; background: #fff; color: #1b1b1f; border: 1px solid #c9c9d1; box-shadow: var(--shadow-card); font-family: var(--font-display); }
+.fh-card.is-red { color: #c8102e; }
+.fh-card--md { width: 58px; height: 82px; }
+.fh-card--sm { width: 40px; height: 56px; }
+.fh-card__rank { font-size: 24px; line-height: 1; font-weight: 700; }
+.fh-card--sm .fh-card__rank { font-size: 16px; }
+.fh-card__suit { font-size: 20px; line-height: 1; }
+.fh-card--sm .fh-card__suit { font-size: 14px; }
+
+.fh-plays { position: relative; width: 200px; height: 190px; }
+.fh-play { position: absolute; transition: transform .15s ease; }
+.fh-play--bottom { left: 71px; bottom: 0; }
+.fh-play--top { left: 71px; top: 0; }
+.fh-play--left { left: 0; top: 54px; }
+.fh-play--right { right: 0; top: 54px; }
+
+.fh-last { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 10px; border-radius: var(--radius-md); background: rgba(255, 255, 255, .78); font-size: 13px; }
+.fh-last.is-fresh { background: rgba(255, 255, 255, .95); box-shadow: 0 0 0 2px var(--hold-yellow); }
+.fh-last .crux-label { margin: 0; }
+.fh-last__cards { display: flex; gap: 6px; }
+.fh-last__card { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 2px; border-radius: 8px; }
+.fh-last__card small { font-size: 11px; color: var(--ink-muted); max-width: 56px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fh-last__card.is-winner { outline: 2px solid var(--hold-yellow); }
+.fh-last__success { font-weight: 700; color: var(--hold-green); }
+
+/* 칩 */
+.fh-chip { display: inline-flex; align-items: center; padding: 1px 7px; border-radius: var(--radius-pill); border: 1px solid var(--hairline); background: var(--chalk); font-size: 12px; white-space: nowrap; }
+.fh-chip--done { border-color: var(--hold-green); color: var(--hold-green); font-weight: 700; }
+.fh-chip--signal { border-color: var(--hold-orange); background: var(--hold-orange); color: var(--on-hold); font-weight: 700; }
+
+/* 임무 현황판 */
+.fh-board__list { list-style: none; margin: 0 0 8px; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.fh-board__item { display: flex; flex-direction: column; align-items: center; padding: 6px 2px; border-radius: var(--radius-md); border: 1px solid var(--hairline); background: var(--wall-100); }
+.fh-board__item small { font-size: 11px; color: var(--ink-muted); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fh-board__item.is-done { border-color: var(--hold-green); background: #e6f6ea; }
+.fh-board__item.is-done strong { color: var(--hold-green); }
+.fh-board__item.is-unknown { border-style: dashed; }
+
+.fh-rules ul, .fh-log ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.fh-rules li { font-size: 13px; line-height: 1.4; }
+.fh-log li { font-size: 12px; color: var(--ink-muted); line-height: 1.4; }
+.fh-log li:first-child { color: var(--ink); font-weight: 600; }
+
+/* 손패 독 */
+.fh-dock { position: sticky; bottom: 0; z-index: 2; display: flex; flex-direction: column; gap: 10px; background: var(--wall-100); }
+.fh-outcome { text-align: center; }
+.fh-outcome.is-victory { border-color: var(--hold-green); }
+.fh-outcome.is-defeat { border-color: var(--hold-red); }
+
+/* 대기실 난이도 패널 */
+.fh-opt { display: flex; flex-direction: column; gap: 12px; }
+.fh-opt button { font-family: inherit; }
+.fh-opt__presets { display: flex; flex-wrap: wrap; gap: 8px; }
+.fh-opt__preset { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--hairline); background: var(--wall-000); color: inherit; cursor: pointer; text-align: left; font-size: 14px; }
+.fh-opt__preset small { font-size: 12px; opacity: .7; }
+.fh-opt__preset[aria-pressed="true"] { border-color: var(--hold-purple); box-shadow: inset 0 0 0 1px var(--hold-purple); background: #f1ecfb; }
+.fh-opt__preset:focus-visible { outline: 2px solid var(--hold-purple); outline-offset: 2px; }
+
+.fh-call { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; font-size: 14px; }
+.fh-call small { flex-basis: 100%; }
+.fh-call button { font: inherit; padding: 6px 9px; border-radius: 8px; background: var(--chalk); border: 1px solid var(--hairline); color: var(--ink); cursor: pointer; }
+.fh-call button[aria-pressed=true] { background: var(--hold-purple); color: var(--on-hold); }
+.fh-last { color: var(--ink); }
+
+/* 햄버거 쌓기와 공통인 CardFan의 카드 간격과 선택 상태 */
+.fh-dock { --width: clamp(64px, 10vw, 92px); box-shadow: 0 -6px 22px #142b231a; }
+.fh-dock .handtop, .fh-pages { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.fh-dock .handtop button:last-child { margin-left: auto; }
+.fh-pages button { min-width: 32px; min-height: 32px; font-size: 18px; }
+.fh-dock .cards { display: flex; justify-content: center; padding: 23px 0 24px; overflow: clip; }
+.fh-dock .slot {
+  flex: 0 0 var(--width); border: none; background: transparent; padding: 0;
+  transform: translateY(calc(var(--d) * 16px)) rotate(var(--angle));
+  cursor: pointer; position: relative;
+}
+.fh-dock .slot + .slot { margin-left: min(-8px, calc((100% - var(--width) - 38px) / var(--spread) - var(--width))); }
+.fh-face {
+  box-sizing: border-box; display: grid; grid-template-rows: 1fr 1fr 1fr; padding: .055em; color: #17252c;
+  background: #fffefa; font: bold var(--width)/1 Georgia, serif; border: 1px solid #9eaba7;
+  border-radius: .1em; box-shadow: 0 2px 5px #112b2233; aspect-ratio: 5/7; width: 100%;
+  transition: transform .14s ease;
+}
+.fh-face.is-red { color: #bf2440; }
+.fh-face b { justify-self: start; text-align: center; font-size: .23em; }
+.fh-face b:last-child { justify-self: end; transform: rotate(180deg); }
+.fh-face span { text-align: center; font-size: .41em; }
+.fh-dock .slot:not(:last-child) .fh-face span { visibility: hidden; }
+.fh-dock .slot.chosen .fh-face { transform: translateY(-14px); outline: 3px solid var(--hold-purple); }
+.fh-dock .slot.inspect:not(.chosen) .fh-face { transform: translateY(-7px); }
+.fh-dock .slot:focus-visible { outline: 3px solid var(--focus); }
+.fh-dock .slot:disabled { cursor: default; }
+.fh-dock .cards:has(:enabled) .slot:disabled .fh-face { background: #d2d9da; color: #697477; }
+.fh-dock .zoom {
+  --width: clamp(112px, 18vh, 158px); width: var(--width); position: fixed; z-index: 5;
+  pointer-events: none; left: clamp(8px, calc(var(--x) - var(--width) / 2), calc(100vw - var(--width) - 8px));
+  bottom: clamp(8px, var(--bottom), calc(100svh - var(--width) * 1.42 - 8px));
+}
+@media (max-width: 640px) {
+  .fh-game .fh-dock { padding: 8px; gap: 5px; }
+  .fh-dock .handtop { font-size: 13px; gap: 5px; }
+  .fh-dock .handtop .crux-help { order: 1; flex-basis: 100%; }
+  .fh-call { gap: 4px; font-size: 13px; }
+  .fh-call button { padding: 6px; }
+  .fh-game .fh-table { padding: 8px; }
+  .fh-seat { flex-wrap: wrap; justify-content: center; gap: 4px; padding: 5px; font-size: 13px; }
+  .fh-seat:not(.is-me) { flex-direction: column; align-self: stretch; }
+  .fh-seat__info { align-items: center; max-width: 100%; }
+  .fh-seat .fh-chip { white-space: normal; }
+  .fh-seat .fh-seat__signal { align-self: center; padding: 5px; font-size: 12px; }
+  .fh-seat .fh-mission { width: 42px; height: 56px; }
+  .fh-seat .fh-mission__rank { font-size: 21px; }
+  .fh-seat .fh-mission__hint { display: none; }
+  .fh-seat .fh-seat__done { display: none; }
+  .fh-plays { height: 86px; width: 100%; display: flex; align-items: center; justify-content: center; gap: 4px; }
+  .fh-plays .fh-play { position: static; }
+  .fh-last:not(.is-fresh) { display: none; }
+  .fh-center { min-width: 0; }
+  .fh-last__card small { max-width: 45px; }
+  .fh-call small { display: none; }
+  .fh-dock .cards { padding-bottom: 19px; }
+  .fh-seat__info { overflow-wrap: anywhere; }
+  .fh-layout, .fh-side { grid-template-columns: minmax(0, 1fr); }
+}
+
+.fh-play small { display: none; }
+@media (max-width: 640px) {
+  .fh-plays:has(.fh-play) { height: 108px; }
+  .fh-play small { display: block; max-width: 58px; color: white; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
